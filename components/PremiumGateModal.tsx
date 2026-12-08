@@ -1,0 +1,359 @@
+import React, { useState, useEffect, useRef } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  Modal,
+  Platform,
+  ActivityIndicator,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import Colors from "@/constants/colors";
+import { useFindPass } from "@/contexts/FindPassContext";
+import { useSubscription } from "@/lib/revenuecat";
+
+const isNative = Platform.OS !== "web";
+const s = (web: number, native: number) => (isNative ? native : web);
+
+const FEATURES = [
+  { icon: "location", color: "#22d3ee", text: "Find nearby users" },
+  { icon: "flame", color: "#ff8c00", text: "Join LAVA Party Mode" },
+  { icon: "flash", color: "#facc15", text: "Send unlimited signals" },
+  { icon: "sparkles", color: "#a855f7", text: "Access premium visual effects" },
+  { icon: "cart", color: "#e040a0", text: "Access the Lava Shop" },
+] as const;
+
+export default function PremiumGateModal() {
+  const { showPremiumGate, setShowPremiumGate, setPremiumGateFeature } = useFindPass();
+  const { offerings, purchase, restore, isPurchasing, isRestoring, offeringsLoaded } = useSubscription();
+  const [error, setError] = useState<string | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const currentOffering = offerings?.current;
+  const packageToPurchase = currentOffering?.availablePackages[0];
+  const price = packageToPurchase?.product.priceString;
+  const priceLoaded = !!price;
+  const pricingUnavailable = (offeringsLoaded || timedOut) && !priceLoaded;
+
+  useEffect(() => {
+    if (showPremiumGate && !priceLoaded) {
+      setTimedOut(false);
+      timerRef.current = setTimeout(() => setTimedOut(true), 5000);
+    }
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [showPremiumGate, priceLoaded]);
+
+  const handleSubscribe = async () => {
+    if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setError(null);
+
+    if (!packageToPurchase) {
+      setError("No subscription available. Please try again later.");
+      return;
+    }
+
+    try {
+      await purchase(packageToPurchase);
+      setShowPremiumGate(false);
+      setPremiumGateFeature(null);
+    } catch (e: any) {
+      if (e?.userCancelled) return;
+      setError(e?.message || "Purchase failed. Please try again.");
+    }
+  };
+
+  const handleRestore = async () => {
+    if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setError(null);
+
+    try {
+      await restore();
+      setShowPremiumGate(false);
+      setPremiumGateFeature(null);
+    } catch (e: any) {
+      setError("Could not restore purchases. Please try again.");
+    }
+  };
+
+  const handleClose = () => {
+    setShowPremiumGate(false);
+    setPremiumGateFeature(null);
+    setError(null);
+  };
+
+  const isProcessing = isPurchasing || isRestoring;
+
+  return (
+    <Modal
+      visible={showPremiumGate}
+      transparent
+      animationType="slide"
+      onRequestClose={handleClose}
+    >
+      <Pressable style={styles.overlay} onPress={handleClose}>
+        <View style={styles.card} onStartShouldSetResponder={() => true}>
+          <View style={styles.handle} />
+
+          <View style={styles.gateCallout}>
+            <Ionicons name="lock-closed" size={s(18, 14)} color="#facc15" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.gateCalloutTitle}>This is a Premium feature</Text>
+              <Text style={styles.gateCalloutDesc}>Unlock Party Mode and Find Nearby.</Text>
+            </View>
+          </View>
+
+          <View style={styles.iconRow}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="diamond" size={s(32, 24)} color={Colors.dark.magenta} />
+            </View>
+          </View>
+
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+            Unlock PurpleFlirt Premium
+          </Text>
+
+          <View style={styles.featureList}>
+            {FEATURES.map((f) => (
+              <View key={f.text} style={styles.featureRow}>
+                <Ionicons name={f.icon as any} size={s(18, 14)} color={f.color} />
+                <Text style={styles.featureText}>{f.text}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={styles.pricingRow}>
+            <View style={styles.pricingOption}>
+              {priceLoaded ? (
+                <>
+                  <Text style={styles.pricingAmount}>{price}</Text>
+                  <Text style={styles.pricingPeriod}>/ month</Text>
+                </>
+              ) : pricingUnavailable ? (
+                <Text style={styles.pricingUnavailable}>Pricing unavailable — please try again later</Text>
+              ) : (
+                <ActivityIndicator size="small" color={Colors.dark.magenta} />
+              )}
+            </View>
+          </View>
+
+          {error ? (
+            <Text style={styles.errorText}>{error}</Text>
+          ) : null}
+
+          <Pressable
+            onPress={handleSubscribe}
+            disabled={isProcessing || !priceLoaded}
+            style={({ pressed }) => [styles.subscribeBtn, { opacity: pressed || isProcessing || !priceLoaded ? 0.7 : 1 }]}
+            testID="button-subscribe-premium"
+          >
+            {isPurchasing ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <>
+                <Ionicons name="diamond" size={s(16, 13)} color="#fff" />
+                <Text style={styles.subscribeBtnText}>Start Premium</Text>
+              </>
+            )}
+          </Pressable>
+
+          <Pressable
+            onPress={handleRestore}
+            disabled={isProcessing}
+            style={[styles.restoreBtn, { opacity: isProcessing ? 0.5 : 1 }]}
+          >
+            {isRestoring ? (
+              <ActivityIndicator size="small" color={Colors.dark.textMuted} />
+            ) : (
+              <Text style={styles.restoreText}>Restore Purchases</Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            onPress={handleClose}
+            style={styles.cancelBtn}
+          >
+            <Text style={styles.cancelText}>Maybe Later</Text>
+          </Pressable>
+
+          <Text style={styles.legalText}>
+            Free download. Subscription required for Premium features.{"\n"}Cancel anytime.
+          </Text>
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    justifyContent: "flex-end",
+  },
+  card: {
+    backgroundColor: Colors.dark.surface,
+    borderTopLeftRadius: s(24, 20),
+    borderTopRightRadius: s(24, 20),
+    padding: s(28, 20),
+    paddingBottom: s(32, 28),
+    borderTopWidth: 1,
+    borderColor: "rgba(224,64,160,0.25)",
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.dark.border,
+    alignSelf: "center",
+    marginBottom: s(20, 14),
+  },
+  iconRow: {
+    alignItems: "center",
+    marginBottom: s(12, 8),
+  },
+  iconCircle: {
+    width: s(64, 48),
+    height: s(64, 48),
+    borderRadius: s(32, 24),
+    backgroundColor: "rgba(224,64,160,0.12)",
+    borderWidth: 1.5,
+    borderColor: "rgba(224,64,160,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    fontSize: s(22, 16),
+    fontFamily: "Poppins_800ExtraBold",
+    color: "#fff",
+    textAlign: "center",
+    marginBottom: s(16, 12),
+  },
+  featureList: {
+    gap: s(10, 8),
+    marginBottom: s(18, 12),
+    paddingHorizontal: s(4, 2),
+  },
+  featureRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: s(10, 8),
+  },
+  featureText: {
+    fontSize: s(14, 12),
+    fontFamily: "Poppins_500Medium",
+    color: "#fff",
+  },
+  gateCallout: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: s(10, 8),
+    backgroundColor: "rgba(250, 204, 21, 0.08)",
+    borderRadius: s(12, 10),
+    borderWidth: 1,
+    borderColor: "rgba(250, 204, 21, 0.15)",
+    padding: s(12, 10),
+    marginBottom: s(14, 10),
+  },
+  gateCalloutTitle: {
+    fontSize: s(13, 11),
+    fontFamily: "Poppins_700Bold",
+    color: "#facc15",
+  },
+  gateCalloutDesc: {
+    fontSize: s(11, 9),
+    fontFamily: "Poppins_400Regular",
+    color: Colors.dark.textSecondary,
+    marginTop: 1,
+  },
+  pricingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: s(16, 12),
+    marginBottom: s(18, 12),
+    paddingVertical: s(12, 8),
+    backgroundColor: "rgba(224,64,160,0.07)",
+    borderRadius: s(14, 10),
+    borderWidth: 1,
+    borderColor: "rgba(224,64,160,0.2)",
+  },
+  pricingOption: {
+    alignItems: "center",
+    flex: 1,
+  },
+  pricingAmount: {
+    fontSize: s(22, 17),
+    fontFamily: "Poppins_800ExtraBold",
+    color: Colors.dark.magenta,
+  },
+  pricingPeriod: {
+    fontSize: s(11, 9),
+    fontFamily: "Poppins_400Regular",
+    color: Colors.dark.textMuted,
+  },
+  pricingUnavailable: {
+    fontSize: s(13, 11),
+    fontFamily: "Poppins_500Medium",
+    color: Colors.dark.textMuted,
+    textAlign: "center",
+    paddingHorizontal: s(8, 6),
+  },
+  subscribeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: s(8, 6),
+    backgroundColor: Colors.dark.magenta,
+    paddingVertical: s(14, 12),
+    borderRadius: s(14, 10),
+    marginBottom: s(10, 8),
+    minHeight: s(48, 44),
+  },
+  subscribeBtnText: {
+    fontSize: s(15, 13),
+    fontFamily: "Poppins_700Bold",
+    color: "#fff",
+  },
+  restoreBtn: {
+    alignItems: "center",
+    paddingVertical: s(8, 6),
+    marginBottom: s(4, 2),
+    minHeight: s(36, 32),
+  },
+  restoreText: {
+    fontSize: s(13, 11),
+    fontFamily: "Poppins_500Medium",
+    color: Colors.dark.textSecondary,
+    textDecorationLine: "underline",
+  },
+  cancelBtn: {
+    alignItems: "center",
+    paddingVertical: s(8, 6),
+    marginBottom: s(6, 4),
+  },
+  cancelText: {
+    fontSize: s(14, 12),
+    fontFamily: "Poppins_500Medium",
+    color: Colors.dark.textMuted,
+  },
+  errorText: {
+    fontSize: s(12, 10),
+    fontFamily: "Poppins_500Medium",
+    color: "#ef4444",
+    textAlign: "center",
+    marginBottom: s(10, 8),
+  },
+  legalText: {
+    fontSize: s(10, 8),
+    fontFamily: "Poppins_400Regular",
+    color: Colors.dark.textMuted,
+    textAlign: "center",
+    lineHeight: s(14, 12),
+    opacity: 0.7,
+  },
+});

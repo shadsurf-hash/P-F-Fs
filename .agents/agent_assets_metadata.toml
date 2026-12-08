@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "yJxpG57YI5Ll3BkwVOTWC"
+uri = "file://APP_STORE_GUIDE.md"
+type = "text"
+title = "PurpleFlirt App Store Submission Guide"

@@ -1,0 +1,30 @@
+const Colors = {
+  dark: {
+    background: '#0d0520',
+    surface: '#1a0a2e',
+    surfaceElevated: '#2a1548',
+    purple: '#9b59b6',
+    purpleLight: '#c084fc',
+    purpleDark: '#6b21a8',
+    magenta: '#e040a0',
+    cyan: '#00e5ff',
+    neonGlow: '#7b2ff2',
+    green: '#4caf50',
+    yellow: '#d4a017',
+    red: '#e74c3c',
+    pink: '#ff69b4',
+    orange: '#ff8c00',
+    teal: '#00bcd4',
+    text: '#ffffff',
+    textSecondary: 'rgba(255, 255, 255, 0.7)',
+    textMuted: 'rgba(255, 255, 255, 0.4)',
+    border: 'rgba(255, 255, 255, 0.1)',
+    tabBar: '#0d0520',
+    tint: '#c084fc',
+    tabIconDefault: 'rgba(255, 255, 255, 0.4)',
+    tabIconSelected: '#c084fc',
+    card: 'rgba(255, 255, 255, 0.05)',
+  },
+};
+
+export default Colors;
