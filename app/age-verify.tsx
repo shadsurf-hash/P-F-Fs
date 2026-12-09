@@ -120,7 +120,7 @@ export default function AgeVerifyScreen() {
     if (age < 18) {
       Alert.alert(
         "Age Restriction",
-        "You must be 18 or older to use Purple Flirt. Please come back when you're old enough!"
+        "You must be 18 or older to use Lava Lamp Love. Please come back when you're old enough!"
       );
       return;
     }
@@ -156,7 +156,7 @@ export default function AgeVerifyScreen() {
 
         <Text style={styles.title}>Age Verification</Text>
         <Text style={styles.subtitle}>
-          You must be 18 or older to use Purple Flirt. Please confirm your date of birth.
+          You must be 18 or older to use Lava Lamp Love. Please confirm your date of birth.
         </Text>
 
         <View style={styles.dateSection}>

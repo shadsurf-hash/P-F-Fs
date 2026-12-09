@@ -17,6 +17,8 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
+import { APP_NAME } from "@/constants/brand";
+import { openWebPath } from "@/lib/links";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const isNative = Platform.OS !== "web";
@@ -57,7 +59,7 @@ function SignalPreview({
       <View style={[styles.signalPreviewIcon, { borderColor: `${color}55`, backgroundColor: `${color}20` }]}>
         {iconElement}
       </View>
-      <Text style={[styles.signalPreviewLabel, { color }]} numberOfLines={1} maxFontSizeMultiplier={1}>{label}</Text>
+      <Text style={[styles.signalPreviewLabel, { color }]} numberOfLines={1}>{label}</Text>
     </View>
   );
 }
@@ -140,9 +142,7 @@ export default function LandingScreen() {
               <View style={[styles.tDot, { backgroundColor: "#facc15" }]} />
               <View style={[styles.tDot, { backgroundColor: "#84cc16" }]} />
             </View>
-            <Text style={styles.logoText} maxFontSizeMultiplier={1}>
-              Purple<Text style={styles.logoHeart}>💜</Text>Flirt
-            </Text>
+            <Text style={styles.logoText}>{APP_NAME}</Text>
           </View>
           <View style={styles.headerRight}>
             <View style={styles.onlineIndicator}>
@@ -189,9 +189,9 @@ export default function LandingScreen() {
 
         <View style={styles.titleSection}>
           <Text style={styles.mainTitle}>
-            Purple <Ionicons name="heart" size={s(18, 13)} color={Colors.dark.purpleLight} /> Flirt
+            {APP_NAME}
           </Text>
-          <Text style={styles.tagline}>LAVA LAMP OF LOVE</Text>
+          <Text style={styles.tagline}>LAVA LAMP LOVE</Text>
           <Text style={styles.description}>
             Express interest with color signals and visual flashes.{"\n"}No swiping. No messages. Just real-life interactions.
           </Text>
@@ -204,11 +204,11 @@ export default function LandingScreen() {
               <View style={[styles.tDotMini, { backgroundColor: "#facc15" }]} />
               <View style={[styles.tDotMini, { backgroundColor: "#84cc16" }]} />
             </View>
-            <Text style={styles.sectionTitle} maxFontSizeMultiplier={1}>
-              Purple<Text style={styles.logoHeart}>💜</Text>Flirt Icons
+            <Text style={styles.sectionTitle}>
+              Signal icons
             </Text>
           </View>
-          <Text style={styles.sectionSubtitle} maxFontSizeMultiplier={1}>
+          <Text style={styles.sectionSubtitle}>
             Tap a signal on the lamp screen to send your vibe. Flirt with signals!
           </Text>
           <View style={styles.signalGrid}>
@@ -257,11 +257,6 @@ export default function LandingScreen() {
               label="📍 FIND"
               iconElement={<Ionicons name="location" size={s(18, 15)} color="#22d3ee" />}
             />
-            <SignalPreview
-              color="#ef4444"
-              label="❤️ 000"
-              iconElement={<Ionicons name="shield" size={s(18, 15)} color="#ef4444" />}
-            />
           </View>
         </View>
 
@@ -272,8 +267,8 @@ export default function LandingScreen() {
               How It <Text style={{ color: Colors.dark.purpleLight }}>Works</Text>
             </Text>
           </View>
-          <Text style={styles.sectionTitle} maxFontSizeMultiplier={1}>
-            Purple<Text style={styles.logoHeart}>💜</Text>Flirt🚦
+          <Text style={styles.sectionTitle}>
+            {APP_NAME}
           </Text>
           <Text style={styles.sectionSubtitle}>
             See someone? Tap a signal. They see your screen glow. No words needed.
@@ -399,41 +394,34 @@ export default function LandingScreen() {
 
         <View style={styles.sosSection}>
           <View style={styles.sosHeader}>
-            <Ionicons name="shield" size={s(16, 12)} color="#ef4444" />
-            <Text style={styles.sosTitle} maxFontSizeMultiplier={1}>000 Emergency Safety</Text>
-            <View style={styles.premiumBadgeGlow}>
-              <Ionicons name="checkmark-circle" size={s(10, 8)} color="#22c55e" />
-              <Text style={[styles.sosBadgeText, { color: "#22c55e" }]}>Free</Text>
-            </View>
+            <Ionicons name="shield-checkmark" size={s(16, 12)} color="#4ade80" />
+            <Text style={styles.sosTitle}>Safety tips</Text>
           </View>
-          <Text style={styles.sosBody} maxFontSizeMultiplier={1}>
-            Built-in emergency button. Tap 000 → confirm → call emergency services instantly.
-          </Text>
-          <Text style={styles.sosNote} maxFontSizeMultiplier={1}>
-            Trust your instincts — if you feel unsafe, use it.
+          <Text style={styles.sosBody}>
+            Only signal people you can see. Meet in public. Block or report from Find and Party.
           </Text>
         </View>
 
         <View style={styles.verifiedSection}>
           <View style={styles.verifiedSectionHeader}>
             <Ionicons name="checkmark-circle" size={s(16, 12)} color="#1d9bf0" />
-            <Text style={styles.verifiedSectionTitle} maxFontSizeMultiplier={1}>Get Verified</Text>
+            <Text style={styles.verifiedSectionTitle}>Supporter badge</Text>
             <View style={styles.premiumBadgeGlow}>
               <Ionicons name="lock-closed" size={s(10, 8)} color="#facc15" />
               <Text style={styles.sosBadgeText}>Premium</Text>
             </View>
           </View>
-          <Text style={styles.verifiedSectionBody} maxFontSizeMultiplier={1}>
-            Blue tick badge. 25 signals/day (vs 10 free). Stand out in Lava Party.
+          <Text style={styles.verifiedSectionBody}>
+            A supporter badge on the map and in parties. It is not an identity check.
           </Text>
         </View>
 
         <View style={styles.staySafeSection}>
           <View style={styles.staySafeHeader}>
             <Ionicons name="shield-checkmark" size={s(16, 12)} color="#4ade80" />
-            <Text style={styles.staySafeTitle} maxFontSizeMultiplier={1}>Stay Safe</Text>
+            <Text style={styles.staySafeTitle}>Stay Safe</Text>
           </View>
-          <Text style={styles.staySafeBody} maxFontSizeMultiplier={1}>
+          <Text style={styles.staySafeBody}>
             Only signal people you can see. Use in social settings — cafes, events, festivals.
           </Text>
         </View>
@@ -498,10 +486,10 @@ export default function LandingScreen() {
         <View style={styles.footer}>
           <View style={styles.footerLogo}>
             <Ionicons name="flash" size={s(14, 10)} color={Colors.dark.purpleLight} />
-            <Text style={styles.footerLogoText}>PurpleFlirt</Text>
+            <Text style={styles.footerLogoText}>Lava Lamp Love</Text>
           </View>
           <Text style={styles.footerDesc}>
-            The Lava Lamp of Love. Connect with people nearby using visual signals.
+            Connect with people nearby using visual signals.
           </Text>
           <View style={styles.footerLinksGrid}>
             {([
@@ -513,24 +501,13 @@ export default function LandingScreen() {
               <Pressable
                 key={path}
                 style={styles.footerLinkBtn}
-                onPress={() => {
-                  const base = process.env.EXPO_PUBLIC_DOMAIN
-                    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-                    : "";
-                  if (Platform.OS === "web") {
-                    window.open(path, "_blank");
-                  } else {
-                    import("expo-web-browser").then((m) =>
-                      m.openBrowserAsync(`${base}${path}`)
-                    );
-                  }
-                }}
+                onPress={() => openWebPath(path)}
               >
                 <Text style={styles.footerLink}>{label}</Text>
               </Pressable>
             ))}
           </View>
-          <Text style={styles.footerCopyright}>{"\u00A9"} 2026 PurpleFlirt. All rights reserved.</Text>
+          <Text style={styles.footerCopyright}>{"\u00A9"} 2026 Lava Lamp Love. All rights reserved.</Text>
         </View>
       </ScrollView>
 
@@ -1728,8 +1705,7 @@ const styles = StyleSheet.create({
     fontSize: s(10, 8),
     fontFamily: "Poppins_500Medium",
     color: "#22d3ee",
-    maxFontSizeMultiplier: 1,
-  },
+      },
   footerCopyright: {
     fontSize: s(9, 6),
     fontFamily: "Poppins_400Regular",

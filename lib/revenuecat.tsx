@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 import { Platform } from "react-native";
 import Purchases from "react-native-purchases";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -110,6 +110,16 @@ function useSubscriptionContext() {
 
 type SubscriptionContextValue = ReturnType<typeof useSubscriptionContext>;
 const Context = createContext<SubscriptionContextValue | null>(null);
+
+export function RevenueCatIdentity({ userId }: { userId: string }) {
+  useEffect(() => {
+    if (Platform.OS === "web" || !userId) return;
+    Purchases.logIn(userId).catch((error) => {
+      console.warn("RevenueCat logIn failed:", error);
+    });
+  }, [userId]);
+  return null;
+}
 
 export function SubscriptionProvider({ children }: { children: React.ReactNode }) {
   const value = useSubscriptionContext();

@@ -13,7 +13,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Dimensions,
-  Linking,
 } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -33,9 +32,8 @@ import Animated, {
 import * as Location from "expo-location";
 import Colors from "@/constants/colors";
 import { useAuth } from "@/contexts/AuthContext";
-import { getApiUrl } from "@/lib/query-client";
-import { useSubscription } from "@/lib/revenuecat";
-
+import { apiFetch, apiJson } from "@/lib/api";
+import { APP_NAME } from "@/constants/brand";
 const lampBodyImage = require("@/assets/images/lava-lamp-body.png");
 const SCREEN_W = Dimensions.get("window").width;
 const SCREEN_H = Dimensions.get("window").height;
@@ -152,9 +150,7 @@ export default function PartyScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const { username, isVerified } = useAuth();
-  const { isVerifiedPurchased } = useSubscription();
-  const userIsVerified = isVerified || isVerifiedPurchased;
+  const { userId, username } = useAuth();
 
   const [mode, setMode] = useState<"entry" | "party">("entry");
   const [showCodeInput, setShowCodeInput] = useState(false);
@@ -172,6 +168,9 @@ export default function PartyScreen() {
   const [eventName, setEventName] = useState("");
   const [partyName, setPartyName] = useState("");
   const [nearbyParties, setNearbyParties] = useState<any[]>([]);
+  const [hostId, setHostId] = useState("");
+  const isHost = Boolean(hostId) && hostId === userId;
+  const alertedParties = useRef<Set<string>>(new Set());
   const [signalFlashes, setSignalFlashes] = useState<Record<string, string>>({});
 
   const partyIndexRef = useRef(0);
@@ -213,15 +212,16 @@ export default function PartyScreen() {
 
   const fetchNearbyParties = useCallback(async (lat: number, lng: number) => {
     try {
-      const baseUrl = getApiUrl();
-      const url = new URL("/api/party/nearby", baseUrl);
-      url.searchParams.set("lat", lat.toString());
-      url.searchParams.set("lng", lng.toString());
-      url.searchParams.set("radius", "5");
-      const res = await globalThis.fetch(url.toString());
-      if (res.ok) {
-        const data = await res.json();
-        setNearbyParties(data.parties || []);
+      const data = await apiJson<{ parties: any[] }>(`/parties/nearby?lat=${lat}&lng=${lng}&radius=5`);
+      const parties = data.parties || [];
+      setNearbyParties(parties);
+      const fresh = parties.find((party) => !alertedParties.current.has(party.code));
+      if (fresh) {
+        alertedParties.current.add(fresh.code);
+        Alert.alert("Lava Party nearby", `${fresh.partyName || fresh.hostName} is nearby.`, [
+          { text: "Not now", style: "cancel" },
+          { text: "Join", onPress: () => handleJoinWithCode(fresh.code) },
+        ]);
       }
     } catch {}
   }, []);
@@ -266,13 +266,9 @@ export default function PartyScreen() {
     const code = partyCodeRef.current;
     if (!code) return;
     try {
-      const baseUrl = getApiUrl();
-      const url = new URL(`/api/party/${code}/location`, baseUrl);
-      const userId = username || "guest";
-      await globalThis.fetch(url.toString(), {
+      await apiFetch(`/parties/${code}/location`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, lat, lng }),
+        body: JSON.stringify({ lat, lng }),
       });
     } catch (e) {
       console.warn("Failed to send location:", e);
@@ -327,11 +323,7 @@ export default function PartyScreen() {
     const code = partyCodeRef.current;
     if (!code) return;
     try {
-      const baseUrl = getApiUrl();
-      const url = new URL(`/api/party/${code}`, baseUrl);
-      url.searchParams.set("since", lastSignalTimeRef.current.toString());
-
-      const res = await fetch(url.toString());
+      const res = await apiFetch(`/parties/${code}?since=${lastSignalTimeRef.current}`);
       if (res.ok) {
         const data = await res.json();
         setParticipantCount(data.participantCount || 0);
@@ -391,23 +383,19 @@ export default function PartyScreen() {
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setIsLoading(true);
     try {
-      const hostName = username || "Guest";
-      const hostId = username || `guest_${Date.now()}`;
-      const baseUrl = getApiUrl();
-      const url = new URL("/api/party", baseUrl);
-      const body: any = { hostId, hostName, partyName: name, isVerified: userIsVerified };
+      const body: any = { partyName: name };
       if (myLat != null && myLng != null) {
         body.lat = myLat;
         body.lng = myLng;
       }
-      const res = await globalThis.fetch(url.toString(), {
+      const res = await apiFetch("/parties", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`${res.status}`);
       const data = await res.json();
       partyCodeRef.current = data.code;
+      setHostId(data.hostId || userId);
       setPartyCode(data.code);
       setPartyName(data.partyName || name);
       setShowCreateModal(false);
@@ -431,18 +419,14 @@ export default function PartyScreen() {
     setIsLoading(true);
     setJoinError("");
     try {
-      const baseUrl = getApiUrl();
-      const url = new URL("/api/party/join", baseUrl);
-      const userId = username || `guest_${Date.now()}`;
-      const displayName = username || "Guest";
-      const res = await globalThis.fetch(url.toString(), {
+      const res = await apiFetch("/parties/join", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: upperCode, userId, username: displayName, isVerified: userIsVerified }),
+        body: JSON.stringify({ code: upperCode }),
       });
       if (!res.ok) throw new Error(`${res.status}`);
       const data = await res.json();
       partyCodeRef.current = data.party.code;
+      setHostId(data.party.hostId || "");
       setPartyCode(data.party.code);
       setPartyName(data.party.partyName || "");
       setParticipantCount(data.participantCount || 0);
@@ -461,14 +445,9 @@ export default function PartyScreen() {
     if (!code) return;
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      const baseUrl = getApiUrl();
-      const url = new URL(`/api/party/${code}/signal`, baseUrl);
-      const userId = username || "guest";
-      const displayName = username || "Guest";
-      await globalThis.fetch(url.toString(), {
+      await apiFetch(`/parties/${code}/signal`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, username: displayName, signalType }),
+        body: JSON.stringify({ signalType }),
       });
     } catch (e) {
       console.warn("Failed to send signal:", e);
@@ -487,13 +466,7 @@ export default function PartyScreen() {
     const code = partyCodeRef.current;
     if (code) {
       try {
-        const baseUrl = getApiUrl();
-        const url = new URL(`/api/party/${code}/leave`, baseUrl);
-        await globalThis.fetch(url.toString(), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: username || "guest" }),
-        });
+        await apiFetch(`/parties/${code}/leave`, { method: "POST" });
       } catch {}
     }
     partyCodeRef.current = "";
@@ -533,8 +506,8 @@ export default function PartyScreen() {
           <Pressable
             onPress={() => {
               const msg = partyName
-                ? `Join "${partyName}" on PurpleFlirt! Code: ${partyCode}`
-                : `Join my PurpleFlirt Lava Party! Code: ${partyCode}`;
+                ? `Join "${partyName}" on ${APP_NAME}! Code: ${partyCode}`
+                : `Join my ${APP_NAME} Lava Party! Code: ${partyCode}`;
               Share.share({ message: msg });
             }}
             style={({ pressed }) => [styles.partyCodeBadge, { opacity: pressed ? 0.7 : 1 }]}
@@ -565,7 +538,7 @@ export default function PartyScreen() {
 
           {participants.map((p, idx) => {
             const lampColor = LAMP_COLORS[idx % LAMP_COLORS.length];
-            const myUserId = username || "guest";
+            const myUserId = userId;
             const isMe = p.userId === myUserId;
 
             let posX = 0.5;
@@ -611,13 +584,20 @@ export default function PartyScreen() {
             {participants.map((p, idx) => {
               const lampColor = LAMP_COLORS[idx % LAMP_COLORS.length];
               return (
-                <View key={p.userId} style={[styles.memberChip, { borderColor: lampColor }]}>
+                <Pressable key={p.userId} onPress={() => {
+                  if (p.userId === userId) return;
+                  Alert.alert(p.username, undefined, [
+                    { text: "Block", style: "destructive", onPress: () => apiFetch("/blocks", { method: "POST", body: JSON.stringify({ userId: p.userId }) }) },
+                    { text: "Report", style: "destructive", onPress: () => apiFetch("/reports", { method: "POST", body: JSON.stringify({ userId: p.userId, reason: "Reported from a party", context: partyCode }) }) },
+                    { text: "Cancel", style: "cancel" },
+                  ]);
+                }} style={[styles.memberChip, { borderColor: lampColor }]}>
                   <View style={[styles.memberDot, { backgroundColor: lampColor }]} />
                   <Text style={styles.memberChipText} numberOfLines={1}>{p.username}</Text>
                   {p.isVerified && (
                     <Ionicons name="checkmark-circle" size={11} color="#1d9bf0" style={{ marginLeft: 3 }} />
                   )}
-                </View>
+                </Pressable>
               );
             })}
           </ScrollView>
@@ -665,30 +645,15 @@ export default function PartyScreen() {
                   <Text style={styles.partySignalLabel}>{s.label}</Text>
                 </Pressable>
               ))}
-              <Pressable
-                style={({ pressed }) => [styles.partySignalDot, { backgroundColor: "#b91c1c", opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.9 : 1 }] }]}
-                onPress={() => {
-                  Alert.alert(
-                    "Emergency Call",
-                    "This will call 000 Emergency Services. Continue?",
-                    [
-                      { text: "Cancel", style: "cancel" },
-                      {
-                        text: "Call 000",
-                        style: "destructive",
-                        onPress: () => {
-                          Linking.openURL("tel:000").catch(() => {
-                            Alert.alert("Unable to Call", "Phone calls are not supported on this device.");
-                          });
-                        },
-                      },
-                    ]
-                  );
-                }}
-              >
-                <Ionicons name="shield" size={18} color="rgba(255,255,255,0.95)" />
-                <Text style={styles.partySignalLabel}>000</Text>
-              </Pressable>
+              {isHost ? (
+                <Pressable
+                  style={({ pressed }) => [styles.partySignalDot, { backgroundColor: "#b91c1c", opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.9 : 1 }] }]}
+                  onPress={() => apiFetch(`/parties/${partyCode}/end`, { method: "POST" }).then(() => cleanupAndLeave())}
+                >
+                  <Ionicons name="stop" size={18} color="rgba(255,255,255,0.95)" />
+                  <Text style={styles.partySignalLabel}>End</Text>
+                </Pressable>
+              ) : null}
               <Pressable
                 style={({ pressed }) => [styles.partySignalDot, { backgroundColor: "rgba(239,68,68,0.8)", opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.9 : 1 }] }]}
                 onPress={handleLeaveParty}

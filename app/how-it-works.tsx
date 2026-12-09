@@ -21,7 +21,7 @@ const STEPS = [
     icon: "eye-outline" as const,
     color: "#22c55e",
     title: "See someone you like",
-    desc: "Open PurpleFlirt and show your Lava Lamp screen.",
+    desc: "Open Lava Lamp Love and show your Lava Lamp screen.",
   },
   {
     num: "2",
@@ -75,9 +75,9 @@ export default function HowItWorksScreen() {
             <Ionicons name="flash" size={32} color={Colors.dark.purpleLight} />
           </View>
           <Text style={styles.heroTitle}>
-            Purple<Text style={{ color: Colors.dark.purpleLight }}>Flirt</Text>
+            Lava Lamp Love
           </Text>
-          <Text style={styles.heroSubtitle}>The Lava Lamp of Love</Text>
+          <Text style={styles.heroSubtitle}>The Lava Lamp Love</Text>
           <Text style={styles.heroDesc}>
             No messaging. No pressure.{"\n"}Just visual interaction.
           </Text>
@@ -136,7 +136,7 @@ export default function HowItWorksScreen() {
         <View style={styles.tipCard}>
           <Ionicons name="bulb" size={20} color="#facc15" />
           <Text style={styles.tipText}>
-            Use PurpleFlirt in social settings — cafes, events, festivals, parties, and more. Only signal people you can clearly see.
+            Use Lava Lamp Love in social settings — cafes, events, festivals, parties, and more. Only signal people you can clearly see.
           </Text>
         </View>
 
@@ -147,7 +147,7 @@ export default function HowItWorksScreen() {
           </View>
           <Text style={styles.premiumPrice}>$4.99 / month</Text>
           <Text style={styles.premiumDesc}>
-            Unlock the full PurpleFlirt experience. Premium gives you access to location, proximity, and vicinity features — all switched off when not subscribed.
+            Unlock the full Lava Lamp Love experience. Premium gives you access to location, proximity, and vicinity features — all switched off when not subscribed.
           </Text>
 
           <View style={styles.premiumFeatures}>
@@ -185,7 +185,7 @@ export default function HowItWorksScreen() {
             </View>
             <View style={styles.premiumFeatureRow}>
               <Ionicons name="checkmark-circle" size={16} color="#1d9bf0" />
-              <Text style={styles.premiumFeatureText}>Get Verified — badge + 2.5x daily signals</Text>
+              <Text style={styles.premiumFeatureText}>Supporter badge. It is not an identity check.</Text>
             </View>
           </View>
         </View>

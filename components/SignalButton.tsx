@@ -4,8 +4,6 @@ import {
   Text,
   View,
   Platform,
-  Linking,
-  Alert,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
@@ -13,7 +11,7 @@ import { router } from "expo-router";
 import { useFindPass } from "@/contexts/FindPassContext";
 import { useSignalLimit } from "@/contexts/SignalLimitContext";
 
-export type SignalType = "go" | "maybe" | "stop" | "flirt" | "lava" | "wink" | "fc" | "party" | "find" | "premium" | "sos";
+export type SignalType = "go" | "maybe" | "stop" | "flirt" | "lava" | "wink" | "fc" | "party" | "find" | "premium";
 
 interface SignalConfig {
   label: string;
@@ -105,14 +103,6 @@ const SIGNAL_CONFIGS: Record<SignalType, SignalConfig> = {
     iconType: "ionicon",
     iconName: "diamond",
   },
-  sos: {
-    label: "000",
-    color: "#ff0000",
-    borderColor: "rgba(255, 0, 0, 0.6)",
-    bgColor: "rgba(255, 0, 0, 0.15)",
-    iconType: "ionicon",
-    iconName: "shield-checkmark",
-  },
 };
 
 interface SignalButtonProps {
@@ -144,26 +134,7 @@ export default function SignalButton({ type, size, compact, onPress: customOnPre
       customOnPress();
       return;
     }
-    if (type === "sos") {
-      // 000 Emergency is free for every user — safety is never paywalled.
-      Alert.alert(
-        "Emergency Call",
-        "This will call 000 Emergency Services. Continue?",
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Call 000",
-            style: "destructive",
-            onPress: () => {
-              Linking.openURL("tel:000").catch(() => {
-                Alert.alert("Unable to Call", "Phone calls are not supported on this device.");
-              });
-            },
-          },
-        ]
-      );
-      return;
-    } else if (type === "fc") {
+    if (type === "fc") {
       router.push("/(tabs)/chat");
     } else if (type === "find") {
       if (hasAccess) {

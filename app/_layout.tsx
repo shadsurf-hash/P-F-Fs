@@ -14,7 +14,13 @@ import { queryClient } from "@/lib/query-client";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { FindPassProvider } from "@/contexts/FindPassContext";
 import { SignalLimitProvider } from "@/contexts/SignalLimitContext";
-import { initializeRevenueCat, SubscriptionProvider } from "@/lib/revenuecat";
+import { initializeRevenueCat, RevenueCatIdentity, SubscriptionProvider } from "@/lib/revenuecat";
+import * as Sentry from "@sentry/react-native";
+
+const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+if (sentryDsn) {
+  Sentry.init({ dsn: sentryDsn, tracesSampleRate: 0.1 });
+}
 if (Platform.OS !== "web") {
   try {
     initializeRevenueCat();
@@ -34,28 +40,39 @@ import {
 SplashScreen.preventAutoHideAsync();
 
 function useProtectedRoute() {
-  const { isLoggedIn, isAgeVerified } = useAuth();
+  const { isLoggedIn, isAgeVerified, needsUsername, profileReady, ageReady } = useAuth();
   const segments = useSegments();
 
   useEffect(() => {
-    if (segments[0] === undefined && isLoggedIn && isAgeVerified) {
-      router.replace("/(tabs)");
+    if (!profileReady || !ageReady) return;
+    const screen = segments[0];
+    const needsAuth = screen === "(tabs)" || screen === "find" || screen === "party" || screen === "settings" || screen === "signal-mode";
+
+    if (!isLoggedIn) {
+      if (needsAuth) router.replace("/login");
       return;
     }
-
-    const needsAuth = segments[0] === "(tabs)" || segments[0] === "find" || segments[0] === "party" || segments[0] === "settings" || segments[0] === "signal-mode";
-    if (needsAuth && !isLoggedIn) {
-      router.replace("/login");
-    } else if (needsAuth && isLoggedIn && !isAgeVerified) {
-      router.replace("/age-verify");
+    if (needsUsername) {
+      if (screen !== "login") router.replace("/login");
+      return;
     }
-  }, [isLoggedIn, isAgeVerified, segments]);
+    if (!isAgeVerified) {
+      if (screen === "login" || needsAuth) router.replace("/age-verify");
+      return;
+    }
+    if (screen === "login" || screen === "age-verify" || screen === undefined) {
+      router.replace("/(tabs)");
+    }
+  }, [isLoggedIn, isAgeVerified, needsUsername, profileReady, ageReady, segments]);
 }
 
 function RootLayoutNav() {
+  const { userId } = useAuth();
   useProtectedRoute();
 
   return (
+    <>
+    <RevenueCatIdentity userId={userId} />
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="login" />
@@ -104,6 +121,7 @@ function RootLayoutNav() {
         }}
       />
     </Stack>
+    </>
   );
 }
 

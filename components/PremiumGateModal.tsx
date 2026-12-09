@@ -13,6 +13,9 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useFindPass } from "@/contexts/FindPassContext";
 import { useSubscription } from "@/lib/revenuecat";
+import { useAuth } from "@/contexts/AuthContext";
+import { apiFetch } from "@/lib/api";
+import { APP_NAME } from "@/constants/brand";
 
 const isNative = Platform.OS !== "web";
 const s = (web: number, native: number) => (isNative ? native : web);
@@ -22,12 +25,12 @@ const FEATURES = [
   { icon: "flame", color: "#ff8c00", text: "Join LAVA Party Mode" },
   { icon: "flash", color: "#facc15", text: "Send unlimited signals" },
   { icon: "sparkles", color: "#a855f7", text: "Access premium visual effects" },
-  { icon: "cart", color: "#e040a0", text: "Access the Lava Shop" },
 ] as const;
 
 export default function PremiumGateModal() {
   const { showPremiumGate, setShowPremiumGate, setPremiumGateFeature } = useFindPass();
   const { offerings, purchase, restore, isPurchasing, isRestoring, offeringsLoaded } = useSubscription();
+  const { refreshMe } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -59,6 +62,8 @@ export default function PremiumGateModal() {
 
     try {
       await purchase(packageToPurchase);
+      await apiFetch("/me/entitlements/sync", { method: "POST" }).catch(() => undefined);
+      await refreshMe();
       setShowPremiumGate(false);
       setPremiumGateFeature(null);
     } catch (e: any) {
@@ -114,7 +119,7 @@ export default function PremiumGateModal() {
           </View>
 
           <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
-            Unlock PurpleFlirt Premium
+            Unlock {APP_NAME} Premium
           </Text>
 
           <View style={styles.featureList}>
@@ -181,7 +186,7 @@ export default function PremiumGateModal() {
           </Pressable>
 
           <Text style={styles.legalText}>
-            Free download. Subscription required for Premium features.{"\n"}Cancel anytime.
+            Subscription renews automatically until you cancel. Price and period are shown above. Restore Purchases is available here. Terms and Privacy are in Settings.
           </Text>
         </View>
       </Pressable>

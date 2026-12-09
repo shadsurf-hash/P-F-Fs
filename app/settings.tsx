@@ -14,6 +14,8 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
+import { APP_NAME } from "@/constants/brand";
+import { openWebPath } from "@/lib/links";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFindPass } from "@/contexts/FindPassContext";
 import { useSubscription } from "@/lib/revenuecat";
@@ -21,17 +23,7 @@ import { useSubscription } from "@/lib/revenuecat";
 const isNative = Platform.OS !== "web";
 
 function openLink(path: string) {
-  const base = process.env.EXPO_PUBLIC_DOMAIN
-    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-    : "";
-  const fullUrl = `${base}${path}`;
-  if (Platform.OS === "web") {
-    window.open(fullUrl, "_blank");
-  } else {
-    import("expo-web-browser").then((m) =>
-      m.openBrowserAsync(fullUrl)
-    );
-  }
+  openWebPath(path);
 }
 
 interface SettingsRowProps {
@@ -66,7 +58,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const { username, isVerified } = useAuth();
+  const { username, isVerified, logout, deleteAccount } = useAuth();
   const { isSubscribed, isVerifiedPurchased, restore } = useSubscription();
   const { setShowPremiumGate, setPremiumGateFeature, setShowVerifiedGate } = useFindPass();
   const userIsVerified = isVerified || isVerifiedPurchased;
@@ -139,7 +131,7 @@ export default function SettingsScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Text style={styles.profileName}>{username || "PurpleFlirt User"}</Text>
+              <Text style={styles.profileName}>{username || `${APP_NAME} user`}</Text>
               {userIsVerified && (
                 <Ionicons name="checkmark-circle" size={16} color="#1d9bf0" />
               )}
@@ -181,7 +173,7 @@ export default function SettingsScreen() {
           >
             <Ionicons name="checkmark-circle" size={18} color="#fff" />
             <View style={{ flex: 1 }}>
-              <Text style={styles.upgradeBannerTitle}>Get Verified</Text>
+              <Text style={styles.upgradeBannerTitle}>Supporter badge</Text>
               <Text style={styles.upgradeBannerDesc}>Stand out with a verification badge & receive more signals</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color="#fff" />
@@ -241,9 +233,26 @@ export default function SettingsScreen() {
             label="User Safety"
             onPress={() => openLink("/user-safety")}
           />
+          <SettingsRow
+            icon="mail"
+            iconColor="#22d3ee"
+            label="Contact"
+            onPress={() => openLink("/contact")}
+          />
         </View>
 
-        <Text style={styles.footerVersion}>PurpleFlirt v1.0.0</Text>
+        <Text style={styles.sectionLabel}>Session</Text>
+        <View style={styles.section}>
+          <SettingsRow icon="log-out" iconColor="#f59e0b" label="Log out" onPress={() => logout().then(() => router.replace("/login"))} />
+          <SettingsRow icon="trash" iconColor="#ef4444" label="Delete account" onPress={() => {
+            Alert.alert("Delete account", "This removes your account and cannot be undone.", [
+              { text: "Cancel", style: "cancel" },
+              { text: "Delete", style: "destructive", onPress: () => deleteAccount().then(() => router.replace("/")) },
+            ]);
+          }} />
+        </View>
+
+        <Text style={styles.footerVersion}>{APP_NAME} v1.0.0</Text>
       </ScrollView>
     </View>
   );

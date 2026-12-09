@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, ReactNo
 import { useAuth } from "./AuthContext";
 import { useSubscription } from "@/lib/revenuecat";
 
-type PremiumGateFeature = "party" | "find" | "sos" | null;
+type PremiumGateFeature = "party" | "find" | null;
 
 interface FindPassContextValue {
   hasAccess: boolean;
@@ -17,7 +17,7 @@ interface FindPassContextValue {
 const FindPassContext = createContext<FindPassContextValue | null>(null);
 
 export function FindPassProvider({ children }: { children: ReactNode }) {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, isPremium } = useAuth();
   const { isSubscribed } = useSubscription();
   const [showPremiumGate, setShowPremiumGate] = useState(false);
   const [premiumGateFeature, setPremiumGateFeature] = useState<PremiumGateFeature>(null);
@@ -31,7 +31,7 @@ export function FindPassProvider({ children }: { children: ReactNode }) {
     }
   }, [isLoggedIn]);
 
-  const hasAccess = isSubscribed;
+  const hasAccess = isPremium || isSubscribed;
 
   const value = useMemo(
     () => ({

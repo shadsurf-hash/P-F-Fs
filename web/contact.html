@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <title>Contact Us - Purple Flirt</title>
+    <title>Contact Us - Lava Lamp Love</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
@@ -50,7 +50,39 @@
       <h2>Response Time</h2>
       <p>We aim to respond within 24-48 hours during business days. Priority support is available for Premium subscribers.</p>
 
-      <a href="/" class="back-link">Back to PurpleFlirt</a>
+      
+      <h2>Send a message</h2>
+      <form id="contact-form" class="contact-card">
+        <label class="contact-label" for="name">Name</label>
+        <input id="name" name="name" type="text" style="width:100%;margin:6px 0 14px;padding:10px;border-radius:8px;border:1px solid rgba(168,85,247,0.3);background:#160828;color:#e0d0f0;" />
+        <label class="contact-label" for="email">Email</label>
+        <input id="email" name="email" type="email" required style="width:100%;margin:6px 0 14px;padding:10px;border-radius:8px;border:1px solid rgba(168,85,247,0.3);background:#160828;color:#e0d0f0;" />
+        <label class="contact-label" for="message">Message</label>
+        <textarea id="message" name="message" required rows="5" style="width:100%;margin:6px 0 14px;padding:10px;border-radius:8px;border:1px solid rgba(168,85,247,0.3);background:#160828;color:#e0d0f0;"></textarea>
+        <button type="submit" style="padding:10px 20px;border:0;border-radius:8px;background:#a855f7;color:#fff;font-weight:600;">Send</button>
+        <p id="contact-status"></p>
+      </form>
+      <script>
+        document.getElementById("contact-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const status = document.getElementById("contact-status");
+          const data = Object.fromEntries(new FormData(event.target));
+          const base = window.LAVA_API_URL || "";
+          status.textContent = "Sending...";
+          try {
+            const res = await fetch(base + "/contact", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+            status.textContent = res.ok ? "Message sent." : "Could not send. Email support@purpleflirt.app instead.";
+          } catch (err) {
+            status.textContent = "Could not send. Email support@purpleflirt.app instead.";
+          }
+        });
+      </script>
+
+      <a href="/" class="back-link">Back to Lava Lamp Love</a>
     </div>
   </body>
 </html>

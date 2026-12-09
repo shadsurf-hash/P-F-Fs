@@ -14,6 +14,7 @@ import Colors from "@/constants/colors";
 import { useFindPass } from "@/contexts/FindPassContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription, REVENUECAT_VERIFIED_ENTITLEMENT } from "@/lib/revenuecat";
+import { apiFetch } from "@/lib/api";
 
 const isNative = Platform.OS !== "web";
 const s = (web: number, native: number) => (isNative ? native : web);
@@ -21,15 +22,15 @@ const s = (web: number, native: number) => (isNative ? native : web);
 const BLUE = "#1d9bf0";
 
 const PERKS = [
-  { icon: "checkmark-circle", color: BLUE, text: "Blue verification badge on your profile" },
+  { icon: "checkmark-circle", color: BLUE, text: "Supporter badge on the map and in parties" },
   { icon: "flash", color: "#facc15", text: "Receive more flirt signals" },
-  { icon: "star", color: "#a855f7", text: "Stand out in Find & Party" },
-  { icon: "shield-checkmark", color: "#22c55e", text: "Show others you're a real person" },
+  { icon: "star", color: "#a855f7", text: "Stand out in Find and Party" },
+  { icon: "heart", color: "#22c55e", text: "A supporter badge. It is not an identity check." },
 ] as const;
 
 export default function VerifiedGateModal() {
   const { showVerifiedGate, setShowVerifiedGate } = useFindPass();
-  const { username, setVerified } = useAuth();
+  const { username, refreshMe } = useAuth();
   const { offerings, purchase, restore, isPurchasing, isRestoring, offeringsLoaded } = useSubscription();
   const [error, setError] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
@@ -67,7 +68,8 @@ export default function VerifiedGateModal() {
       const hasEntitlement =
         customerInfo?.entitlements?.active?.[REVENUECAT_VERIFIED_ENTITLEMENT] !== undefined;
       if (hasEntitlement) {
-        await setVerified(true);
+        await apiFetch("/me/entitlements/sync", { method: "POST" });
+        await refreshMe();
       }
       setShowVerifiedGate(false);
     } catch (e: any) {
@@ -85,7 +87,8 @@ export default function VerifiedGateModal() {
       const hasEntitlement =
         customerInfo?.entitlements?.active?.[REVENUECAT_VERIFIED_ENTITLEMENT] !== undefined;
       if (hasEntitlement) {
-        await setVerified(true);
+        await apiFetch("/me/entitlements/sync", { method: "POST" });
+        await refreshMe();
       }
       setShowVerifiedGate(false);
     } catch {
@@ -118,7 +121,7 @@ export default function VerifiedGateModal() {
           </View>
 
           <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
-            Get Verified
+            Supporter badge
           </Text>
 
           <View style={styles.previewRow}>
@@ -168,7 +171,7 @@ export default function VerifiedGateModal() {
             ) : (
               <>
                 <Ionicons name="checkmark-circle" size={s(16, 13)} color="#fff" />
-                <Text style={styles.subscribeBtnText}>Get Verified</Text>
+                <Text style={styles.subscribeBtnText}>Get the badge</Text>
               </>
             )}
           </Pressable>

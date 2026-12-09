@@ -1,124 +1,158 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Session } from "@supabase/supabase-js";
+import { apiFetch } from "@/lib/api";
+import { supabase, supabaseConfigured } from "@/lib/supabase";
+
+const AGE_KEY = "@auth_age_verified";
+
+type Me = { userId: string; username: string | null; isPremium: boolean; isVerified: boolean };
 
 interface AuthContextValue {
   isLoggedIn: boolean;
   isAgeVerified: boolean;
+  userId: string;
   username: string;
+  needsUsername: boolean;
   isPremium: boolean;
   isVerified: boolean;
-  login: (username: string) => Promise<void>;
+  ready: boolean;
+  profileReady: boolean;
+  ageReady: boolean;
+  refreshMe: () => Promise<void>;
+  setUsername: (username: string) => Promise<void>;
   logout: () => Promise<void>;
   verifyAge: () => Promise<void>;
-  upgradePremium: () => void;
-  setVerified: (v: boolean) => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [isAgeVerified, setIsAgeVerified] = useState(false);
-  const [username, setUsername] = useState("");
-  const [isPremium, setIsPremium] = useState(false);
-  const [isVerified, setIsVerifiedState] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [profileReady, setProfileReady] = useState(false);
+  const [ageReady, setAgeReady] = useState(false);
+  const refreshSeq = useRef(0);
 
-  useEffect(() => {
-    loadAuthState();
+  const refreshMe = useCallback(async () => {
+    const seq = ++refreshSeq.current;
+    const { data } = await supabase.auth.getSession();
+    if (seq !== refreshSeq.current) return;
+    if (!data.session) {
+      setMe(null);
+      return;
+    }
+    const res = await apiFetch("/me");
+    if (seq !== refreshSeq.current) return;
+    if (!res.ok) return;
+    setMe(await res.json());
   }, []);
 
-  const loadAuthState = async () => {
-    try {
-      const stored = await AsyncStorage.multiGet([
-        "@auth_logged_in",
-        "@auth_age_verified",
-        "@auth_username",
-        "@auth_premium",
-        "@auth_verified",
-      ]);
-      const loggedIn = stored[0][1] === "true";
-      const ageVerified = stored[1][1] === "true";
-      const storedUsername = stored[2][1] || "";
-      const premium = stored[3][1] === "true";
-      const verified = stored[4][1] === "true";
-
-      setIsLoggedIn(loggedIn);
-      setIsAgeVerified(ageVerified);
-      setUsername(storedUsername);
-      setIsPremium(premium);
-      setIsVerifiedState(verified);
-    } catch (e) {
-      console.error("Failed to load auth state:", e);
-    } finally {
-      setIsLoading(false);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(AGE_KEY).then((value) => {
+      if (!active) return;
+      setIsAgeVerified(value === "true");
+      setAgeReady(true);
+    }).catch(() => {
+      if (active) setAgeReady(true);
+    });
+    if (!supabaseConfigured) {
+      setReady(true);
+      return () => {
+        active = false;
+      };
     }
-  };
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      if (data.session) setProfileReady(false);
+    }).catch(() => {
+      if (active) setReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      if (next) setProfileReady(false);
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
 
-  const login = async (name: string) => {
-    setIsLoggedIn(true);
-    setUsername(name);
-    await AsyncStorage.multiSet([
-      ["@auth_logged_in", "true"],
-      ["@auth_username", name],
-    ]);
-  };
+  useEffect(() => {
+    if (!session) {
+      setMe(null);
+      setProfileReady(true);
+      setReady(true);
+      return;
+    }
+    let cancelled = false;
+    setProfileReady(false);
+    refreshMe().finally(() => {
+      if (!cancelled) {
+        setProfileReady(true);
+        setReady(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, refreshMe]);
 
-  const logout = async () => {
-    setIsLoggedIn(false);
-    setIsAgeVerified(false);
-    setUsername("");
-    setIsPremium(false);
-    setIsVerifiedState(false);
-    await AsyncStorage.multiRemove([
-      "@auth_logged_in",
-      "@auth_age_verified",
-      "@auth_username",
-      "@auth_premium",
-      "@auth_verified",
-    ]);
-  };
+  const setUsername = useCallback(async (username: string) => {
+    const res = await apiFetch("/me/username", { method: "POST", body: JSON.stringify({ username }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || "Could not save that username");
+    await refreshMe();
+  }, [refreshMe]);
 
-  const verifyAge = async () => {
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
+    setMe(null);
+  }, []);
+
+  const verifyAge = useCallback(async () => {
     setIsAgeVerified(true);
-    await AsyncStorage.setItem("@auth_age_verified", "true");
-  };
+    await AsyncStorage.setItem(AGE_KEY, "true");
+  }, []);
 
-  const upgradePremium = () => {
-    setIsPremium(true);
-    AsyncStorage.setItem("@auth_premium", "true");
-  };
+  const deleteAccount = useCallback(async () => {
+    const res = await apiFetch("/me", { method: "DELETE" });
+    if (!res.ok) throw new Error("Could not delete this account");
+    setIsAgeVerified(false);
+    await AsyncStorage.removeItem(AGE_KEY);
+    await logout();
+  }, [logout]);
 
-  const setVerified = async (v: boolean) => {
-    setIsVerifiedState(v);
-    await AsyncStorage.setItem("@auth_verified", v ? "true" : "false");
-  };
+  const value = useMemo<AuthContextValue>(() => ({
+    isLoggedIn: Boolean(session),
+    isAgeVerified,
+    userId: me?.userId ?? "",
+    username: me?.username ?? "",
+    needsUsername: Boolean(session) && me != null && !me.username,
+    isPremium: me?.isPremium ?? false,
+    isVerified: me?.isVerified ?? false,
+    ready,
+    profileReady,
+    ageReady,
+    refreshMe,
+    setUsername,
+    logout,
+    verifyAge,
+    deleteAccount,
+  }), [session, isAgeVerified, me, ready, profileReady, ageReady, refreshMe, setUsername, logout, verifyAge, deleteAccount]);
 
-  const value = useMemo(
-    () => ({
-      isLoggedIn,
-      isAgeVerified,
-      username,
-      isPremium,
-      isVerified,
-      login,
-      logout,
-      verifyAge,
-      upgradePremium,
-      setVerified,
-    }),
-    [isLoggedIn, isAgeVerified, username, isPremium, isVerified]
-  );
-
-  if (isLoading) return null;
+  if (!ready) return null;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 }

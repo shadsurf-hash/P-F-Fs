@@ -8,7 +8,6 @@ import {
   ScrollView,
   Dimensions,
   Alert,
-  Linking,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -27,10 +26,11 @@ import Animated, {
 } from "react-native-reanimated";
 import LavaLamp from "@/components/LavaLamp";
 import Colors from "@/constants/colors";
+import { APP_NAME } from "@/constants/brand";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFindPass } from "@/contexts/FindPassContext";
 import { useSubscription } from "@/lib/revenuecat";
-import { getApiUrl } from "@/lib/query-client";
+import { openWebPath } from "@/lib/links";
 
 const SCREEN_H = Dimensions.get("window").height;
 const isNative = Platform.OS !== "web";
@@ -80,20 +80,7 @@ function GlowDot({ color, delay, x, y }: { color: string; delay: number; x: numb
 }
 
 function openLink(path: string) {
-  let base = "";
-  if (process.env.EXPO_PUBLIC_DOMAIN) {
-    base = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
-  } else if (Platform.OS !== "web") {
-    try { base = getApiUrl(); } catch {}
-  }
-  const fullUrl = `${base}${path}`;
-  if (Platform.OS === "web") {
-    window.open(fullUrl, "_blank");
-  } else {
-    import("expo-web-browser").then((m) =>
-      m.openBrowserAsync(fullUrl)
-    );
-  }
+  openWebPath(path);
 }
 
 export default function HomeScreen() {
@@ -134,32 +121,7 @@ export default function HomeScreen() {
 
   const handleLavaShop = () => {
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (hasAccess) {
-      router.push("/(tabs)/shop");
-    } else {
-      setPremiumGateFeature(null);
-      setShowPremiumGate(true);
-    }
-  };
-
-  const handleEmergency = () => {
-    if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert(
-      "Emergency Call",
-      "This will call 000 Emergency Services. Continue?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Call 000",
-          style: "destructive",
-          onPress: () => {
-            Linking.openURL("tel:000").catch(() => {
-              Alert.alert("Unable to Call", "Phone calls are not supported on this device.");
-            });
-          },
-        },
-      ]
-    );
+    router.push("/(tabs)/shop");
   };
 
   const handleGoPremium = () => {
@@ -377,63 +339,31 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          <Text style={styles.shopDesc}>Browse & shop real lava lamps curated for PurpleFlirt</Text>
-
-          {!hasAccess && (
-            <View style={styles.lockRow}>
-              <Ionicons name="lock-closed" size={14} color={Colors.dark.textMuted} />
-              <Text style={styles.lockText}>Premium Only</Text>
-            </View>
-          )}
+          <Text style={styles.shopDesc}>Browse real lava lamps</Text>
 
           <Pressable
             onPress={handleLavaShop}
             style={({ pressed }) => [
               styles.featureBtn,
-              { backgroundColor: hasAccess ? "#e040a0" : Colors.dark.surface },
+              { backgroundColor: "#e040a0" },
               { transform: [{ scale: pressed ? 0.96 : 1 }] },
             ]}
             testID="button-lava-shop"
           >
-            <Text style={[styles.featureBtnText, { color: hasAccess ? "#fff" : "#e040a0" }]}>
-              {hasAccess ? "Browse Lava Shop" : "Unlock with Premium"}
+            <Text style={[styles.featureBtnText, { color: "#fff" }]}>
+              Browse Lava Shop
             </Text>
           </Pressable>
         </View>
 
-        {/* ========== SECTION 5C: 000 EMERGENCY ========== */}
         <View style={[styles.section, styles.emergencySection]}>
           <View style={styles.sectionTitleRow}>
-            <Ionicons name="shield" size={20} color="#ef4444" />
-            <Text style={[styles.sectionTitle, { color: "#ef4444" }]}>000 Emergency</Text>
+            <Ionicons name="shield-checkmark" size={20} color="#4ade80" />
+            <Text style={[styles.sectionTitle, { color: "#4ade80" }]}>Safety tips</Text>
           </View>
-
-          <View style={styles.emergencyPreview}>
-            <View style={styles.emergencyShield}>
-              <Ionicons name="shield" size={32} color="#ef4444" />
-              <Text style={styles.emergencyShieldText}>000</Text>
-            </View>
-            <View style={styles.emergencySteps}>
-              <Text style={styles.emergencyStep}>1. Tap the 000 shield</Text>
-              <Text style={styles.emergencyStep}>2. Confirm the call</Text>
-              <Text style={styles.emergencyStep}>3. Connect to 000</Text>
-            </View>
-          </View>
-
-          <Text style={styles.emergencyDesc}>Free for everyone — safety is never behind a paywall</Text>
-
-          <Pressable
-            onPress={handleEmergency}
-            style={({ pressed }) => [
-              styles.featureBtn,
-              { backgroundColor: "#ef4444" },
-              { transform: [{ scale: pressed ? 0.96 : 1 }] },
-            ]}
-            testID="button-emergency"
-          >
-            <Text style={[styles.featureBtnText, { color: "#fff" }]}>
-              Call 000
-            </Text>
+          <Text style={styles.emergencyDesc}>Only signal people you can see. Meet in public places. You can block or report someone from Find and Party.</Text>
+          <Pressable onPress={() => openLink("/community-safety")} style={styles.featureBtn}>
+            <Text style={[styles.featureBtnText, { color: "#4ade80" }]}>Read community safety</Text>
           </Pressable>
         </View>
 
@@ -441,7 +371,7 @@ export default function HomeScreen() {
         <View style={[styles.section, styles.verifiedSection]}>
           <View style={styles.sectionTitleRow}>
             <Ionicons name="checkmark-circle" size={20} color="#1d9bf0" />
-            <Text style={[styles.sectionTitle, { color: "#1d9bf0" }]}>Get Verified</Text>
+            <Text style={[styles.sectionTitle, { color: "#1d9bf0" }]}>Supporter badge</Text>
           </View>
 
           <View style={styles.verifiedPreview}>
@@ -487,7 +417,7 @@ export default function HomeScreen() {
             testID="button-get-verified"
           >
             <Text style={[styles.featureBtnText, { color: userIsVerified ? "#1d9bf0" : "#fff" }]}>
-              {userIsVerified ? "Already Verified" : "Get Verified"}
+              {userIsVerified ? "Badge active" : "Get the badge"}
             </Text>
           </Pressable>
         </View>
@@ -516,10 +446,6 @@ export default function HomeScreen() {
               <View style={styles.premiumFeatureRow}>
                 <Ionicons name="flash" size={18} color="#facc15" />
                 <Text style={styles.premiumFeatureText}>FLASHsignal Premium</Text>
-              </View>
-              <View style={styles.premiumFeatureRow}>
-                <Ionicons name="cart" size={18} color={Colors.dark.magenta} />
-                <Text style={styles.premiumFeatureText}>Lava Shop</Text>
               </View>
             </View>
 
@@ -589,7 +515,7 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          <Text style={styles.footerVersion}>PurpleFlirt v1.0.0</Text>
+          <Text style={styles.footerVersion}>{APP_NAME} v1.0.0</Text>
         </View>
       </ScrollView>
     </View>

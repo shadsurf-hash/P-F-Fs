@@ -22,7 +22,7 @@ import { useSignalLimit } from "@/contexts/SignalLimitContext";
 import { useSubscription } from "@/lib/revenuecat";
 import type { SignalType } from "@/components/SignalButton";
 
-const ALL_SIGNALS: SignalType[] = ["go", "maybe", "stop", "flirt", "lava", "wink", "fc", "party", "find", "sos"];
+const ALL_SIGNALS: SignalType[] = ["go", "maybe", "stop", "flirt", "lava", "wink", "fc", "party", "find"];
 
 const SCREEN_H = Dimensions.get("window").height;
 
@@ -97,9 +97,7 @@ export default function SignalModeScreen() {
         </Pressable>
         <View style={styles.headerCenterWrap}>
           <View style={styles.headerCenter}>
-            <Text style={styles.titlePurple}>Purple</Text>
-            <Ionicons name="heart" size={14} color={Colors.dark.purpleLight} />
-            <Text style={styles.titleFlirt}>Flirt</Text>
+            <Text style={styles.titlePurple}>Lava Lamp Love</Text>
             <View style={styles.trafficDotsVertical}>
               <View style={[styles.trafficDot, { backgroundColor: "#e74c3c" }]} />
               <View style={[styles.trafficDot, { backgroundColor: "#eab308" }]} />
