@@ -3,36 +3,36 @@ import { Platform } from "react-native";
 import Purchases from "react-native-purchases";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
+import * as Device from "expo-device";
 
-const REVENUECAT_TEST_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const REVENUECAT_IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const REVENUECAT_ANDROID_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
 
 export const REVENUECAT_ENTITLEMENT_IDENTIFIER = "premium";
 export const REVENUECAT_VERIFIED_ENTITLEMENT = "verified";
 
+function localSimulatorTestKey() {
+  // expo-constants no longer has isDevice. A simulator reports Device.isDevice === false.
+  if (Platform.OS === "web" || Device.isDevice) return undefined;
+  const key = Constants.expoConfig?.extra?.revenueCatTestApiKey;
+  return typeof key === "string" && key.length > 0 ? key : undefined;
+}
+
 function getRevenueCatApiKey() {
-  if(!REVENUECAT_TEST_API_KEY || !REVENUECAT_IOS_API_KEY || !REVENUECAT_ANDROID_API_KEY) {
-    throw new Error("RevenueCat Public API Keys not found");
-  }
-
-  if(!REVENUECAT_ENTITLEMENT_IDENTIFIER) {
-    throw new Error("RevenueCat Entitlement Identifier not provided");
-  }
-
-  if (__DEV__ || Platform.OS === "web" || Constants.executionEnvironment === "storeClient") {
-    return REVENUECAT_TEST_API_KEY;
-  }
+  const testKey = localSimulatorTestKey();
+  if (testKey) return testKey;
 
   if (Platform.OS === "ios") {
+    if (!REVENUECAT_IOS_API_KEY) throw new Error("RevenueCat iOS API key not found");
     return REVENUECAT_IOS_API_KEY;
   }
 
   if (Platform.OS === "android") {
+    if (!REVENUECAT_ANDROID_API_KEY) throw new Error("RevenueCat Android API key not found");
     return REVENUECAT_ANDROID_API_KEY;
   }
 
-  return REVENUECAT_TEST_API_KEY;
+  throw new Error("RevenueCat Public API Key not found");
 }
 
 export function initializeRevenueCat() {

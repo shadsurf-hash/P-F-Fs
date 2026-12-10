@@ -87,6 +87,11 @@ const config: ExpoConfig = {
     eas: {
       projectId: process.env.EAS_PROJECT_ID || "7e4ce791-0256-4bfb-9780-8ee4405d5ec4",
     },
+    // Local simulator only. EAS Build must not embed the Test Store key.
+    revenueCatTestApiKey:
+      process.env.EAS_BUILD === "true"
+        ? undefined
+        : process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY || undefined,
   },
 };
 

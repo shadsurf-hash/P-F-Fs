@@ -1,6 +1,6 @@
 {
   "APP_NAME": "Lava Lamp Love",
   "APP_SLUG": "purpleflirtlavalampofloveflashchat",
-  "IOS_BUNDLE_ID": "com.purple-flirt-chat.replit",
+  "IOS_BUNDLE_ID": "com.purple-flirt",
   "ANDROID_PACKAGE": "com.lavalamplove.app"
 }
