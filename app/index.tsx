@@ -105,7 +105,7 @@ export default function LandingScreen() {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    router.replace("/(tabs)");
+    router.push("/login");
   };
 
   const handleBrowseShop = () => {

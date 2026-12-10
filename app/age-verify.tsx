@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Pressable,
   Platform,
-  Alert,
   ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useAuth } from "@/contexts/AuthContext";
+import { showAppAlert } from "@/components/AppAlert";
 
 function PickerColumn({
   items,
@@ -89,7 +89,7 @@ export default function AgeVerifyScreen() {
 
   const handleVerify = async () => {
     if (!selectedDay || !selectedMonth || !selectedYear) {
-      Alert.alert("Required", "Please select your full date of birth");
+      showAppAlert("Required", "Please select your full date of birth");
       return;
     }
 
@@ -99,7 +99,7 @@ export default function AgeVerifyScreen() {
 
     const maxDaysInMonth = new Date(year, monthIndex + 1, 0).getDate();
     if (day > maxDaysInMonth) {
-      Alert.alert("Invalid Date", `${selectedMonth} ${year} only has ${maxDaysInMonth} days. Please correct your selection.`);
+      showAppAlert("Invalid Date", `${selectedMonth} ${year} only has ${maxDaysInMonth} days. Please correct your selection.`);
       return;
     }
 
@@ -107,7 +107,7 @@ export default function AgeVerifyScreen() {
     const today = new Date();
 
     if (birthDate > today) {
-      Alert.alert("Invalid Date", "Date of birth cannot be in the future.");
+      showAppAlert("Invalid Date", "Date of birth cannot be in the future.");
       return;
     }
 
@@ -118,7 +118,7 @@ export default function AgeVerifyScreen() {
     }
 
     if (age < 18) {
-      Alert.alert(
+      showAppAlert(
         "Age Restriction",
         "You must be 18 or older to use Lava Lamp Love. Please come back when you're old enough!"
       );
@@ -144,13 +144,15 @@ export default function AgeVerifyScreen() {
         <Ionicons name="chevron-back" size={24} color={Colors.dark.textSecondary} />
       </Pressable>
 
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: topPad + 60, paddingBottom: bottomPad + 20 }]}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={[
+          styles.content,
+          { paddingTop: topPad + 60, paddingBottom: bottomPad + 20 },
+        ]}
       >
         <View style={styles.iconSection}>
           <View style={styles.shieldIcon}>
-            <Ionicons name="shield-checkmark" size={48} color={Colors.dark.purpleLight} />
+            <Ionicons name="shield-checkmark" size={40} color={Colors.dark.purpleLight} />
           </View>
         </View>
 
@@ -210,7 +212,7 @@ export default function AgeVerifyScreen() {
         <Text style={styles.legalText}>
           By verifying your age, you confirm that you are legally allowed to use dating and social services in your jurisdiction. Your date of birth is not stored - only the verification status is saved locally.
         </Text>
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -230,16 +232,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   content: {
+    flex: 1,
     paddingHorizontal: 24,
   },
   iconSection: {
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 16,
   },
   shieldIcon: {
-    width: 90,
-    height: 90,
-    borderRadius: 24,
+    width: 80,
+    height: 80,
+    borderRadius: 22,
     backgroundColor: "rgba(192, 132, 252, 0.1)",
     alignItems: "center",
     justifyContent: "center",
@@ -247,7 +250,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(192, 132, 252, 0.2)",
   },
   title: {
-    fontSize: 28,
+    fontSize: 26,
     fontFamily: "Poppins_800ExtraBold",
     color: "#fff",
     textAlign: "center",
@@ -258,11 +261,11 @@ const styles = StyleSheet.create({
     fontFamily: "Poppins_400Regular",
     color: Colors.dark.textSecondary,
     textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 28,
+    lineHeight: 20,
+    marginBottom: 20,
   },
   dateSection: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   dateLabel: {
     fontSize: 14,
@@ -285,7 +288,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   scrollPicker: {
-    maxHeight: 200,
+    height: 160,
     borderRadius: 12,
     backgroundColor: Colors.dark.card,
     borderWidth: 1,
@@ -314,10 +317,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 12,
+    paddingVertical: 10,
     backgroundColor: Colors.dark.surfaceElevated,
     borderRadius: 12,
-    marginBottom: 20,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: "rgba(192, 132, 252, 0.2)",
   },
@@ -334,7 +337,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark.magenta,
     paddingVertical: 16,
     borderRadius: 14,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   verifyButtonText: {
     fontSize: 16,

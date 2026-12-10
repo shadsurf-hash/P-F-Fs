@@ -1,8 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack, router, useSegments } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
+import { Stack, router, useSegments, SplashScreen } from "expo-router";
 import React, { useEffect } from "react";
-import { Platform } from "react-native";
+import { LogBox, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -10,6 +9,7 @@ import PremiumGateModal from "@/components/PremiumGateModal";
 import VerifiedGateModal from "@/components/VerifiedGateModal";
 import PhotosensitiveWarningModal from "@/components/PhotosensitiveWarningModal";
 import OnboardingModal from "@/components/OnboardingModal";
+import { AppAlertHost } from "@/components/AppAlert";
 import { queryClient } from "@/lib/query-client";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { FindPassProvider } from "@/contexts/FindPassContext";
@@ -37,7 +37,23 @@ import {
   Poppins_800ExtraBold,
 } from "@expo-google-fonts/poppins";
 
-SplashScreen.preventAutoHideAsync();
+// Expo Go often rejects splash hide on modal view controllers; ignore that noise.
+LogBox.ignoreLogs(["No native splash screen registered for given view controller"]);
+
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+let splashHidden = false;
+
+function hideSplashSafely() {
+  try {
+    const result = SplashScreen.hideAsync() as Promise<void> | void;
+    if (result && typeof (result as Promise<void>).then === "function") {
+      (result as Promise<void>).catch(() => undefined);
+    }
+  } catch {
+    // Expo Go may throw when the current VC has no splash registered.
+  }
+}
 
 function useProtectedRoute() {
   const { isLoggedIn, isAgeVerified, needsUsername, profileReady, ageReady } = useAuth();
@@ -46,7 +62,7 @@ function useProtectedRoute() {
   useEffect(() => {
     if (!profileReady || !ageReady) return;
     const screen = segments[0];
-    const needsAuth = screen === "(tabs)" || screen === "find" || screen === "party" || screen === "settings" || screen === "signal-mode";
+    const needsAuth = screen === "(tabs)" || screen === "find" || screen === "party" || screen === "settings" || screen === "subscription" || screen === "signal-mode";
 
     if (!isLoggedIn) {
       if (needsAuth) router.replace("/login");
@@ -95,14 +111,18 @@ function RootLayoutNav() {
       <Stack.Screen
         name="settings"
         options={{
-          presentation: "modal",
+          animation: "slide_from_right",
+        }}
+      />
+      <Stack.Screen
+        name="subscription"
+        options={{
           animation: "slide_from_right",
         }}
       />
       <Stack.Screen
         name="how-it-works"
         options={{
-          presentation: "modal",
           animation: "slide_from_right",
         }}
       />
@@ -135,9 +155,9 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
+    if (!(fontsLoaded || fontError) || splashHidden) return;
+    splashHidden = true;
+    hideSplashSafely();
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) return null;
@@ -156,6 +176,7 @@ export default function RootLayout() {
                     <VerifiedGateModal />
                     <PhotosensitiveWarningModal />
                     <OnboardingModal />
+                    <AppAlertHost />
                   </SignalLimitProvider>
                 </FindPassProvider>
               </SubscriptionProvider>
@@ -171,6 +192,7 @@ export default function RootLayout() {
                       <VerifiedGateModal />
                       <PhotosensitiveWarningModal />
                       <OnboardingModal />
+                      <AppAlertHost />
                     </SignalLimitProvider>
                   </FindPassProvider>
                 </SubscriptionProvider>

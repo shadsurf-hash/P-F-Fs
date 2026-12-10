@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session } from "@supabase/supabase-js";
 import { apiFetch } from "@/lib/api";
+import { clearRevenueCatUser } from "@/lib/revenuecat";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
 const AGE_KEY = "@auth_age_verified";
@@ -111,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshMe]);
 
   const logout = useCallback(async () => {
+    await clearRevenueCatUser();
     await supabase.auth.signOut();
     setMe(null);
   }, []);
@@ -131,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => ({
     isLoggedIn: Boolean(session),
     isAgeVerified,
-    userId: me?.userId ?? "",
+    userId: me?.userId ?? session?.user?.id ?? "",
     username: me?.username ?? "",
     needsUsername: Boolean(session) && me != null && !me.username,
     isPremium: me?.isPremium ?? false,

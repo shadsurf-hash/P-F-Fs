@@ -7,7 +7,6 @@ import {
   Platform,
   TextInput,
   Modal,
-  Alert,
   ScrollView,
   Share,
   Keyboard,
@@ -33,7 +32,9 @@ import * as Location from "expo-location";
 import Colors from "@/constants/colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch, apiJson } from "@/lib/api";
+import { getCurrentPosition } from "@/lib/location";
 import { APP_NAME } from "@/constants/brand";
+import { showAppAlert } from "@/components/AppAlert";
 const lampBodyImage = require("@/assets/images/lava-lamp-body.png");
 const SCREEN_W = Dimensions.get("window").width;
 const SCREEN_H = Dimensions.get("window").height;
@@ -203,7 +204,7 @@ export default function PartyScreen() {
       }
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") return;
-      const loc = await Location.getCurrentPositionAsync({});
+      const loc = await getCurrentPosition();
       setMyLat(loc.coords.latitude);
       setMyLng(loc.coords.longitude);
       fetchNearbyParties(loc.coords.latitude, loc.coords.longitude);
@@ -218,7 +219,7 @@ export default function PartyScreen() {
       const fresh = parties.find((party) => !alertedParties.current.has(party.code));
       if (fresh) {
         alertedParties.current.add(fresh.code);
-        Alert.alert("Lava Party nearby", `${fresh.partyName || fresh.hostName} is nearby.`, [
+        showAppAlert("Lava Party nearby", `${fresh.partyName || fresh.hostName} is nearby.`, [
           { text: "Not now", style: "cancel" },
           { text: "Join", onPress: () => handleJoinWithCode(fresh.code) },
         ]);
@@ -302,13 +303,13 @@ export default function PartyScreen() {
       }
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") return;
-      const loc = await Location.getCurrentPositionAsync({});
+      const loc = await getCurrentPosition();
       setMyLat(loc.coords.latitude);
       setMyLng(loc.coords.longitude);
       sendLocationToServer(loc.coords.latitude, loc.coords.longitude);
       locationTimerRef.current = setInterval(async () => {
         try {
-          const pos = await Location.getCurrentPositionAsync({});
+          const pos = await getCurrentPosition();
           setMyLat(pos.coords.latitude);
           setMyLng(pos.coords.longitude);
           sendLocationToServer(pos.coords.latitude, pos.coords.longitude);
@@ -365,7 +366,7 @@ export default function PartyScreen() {
           }
         }
         if (data.party && !data.party.isActive) {
-          Alert.alert("Party Ended", "The host has ended this party.");
+          showAppAlert("Party Ended", "The host has ended this party.");
           cleanupAndLeave();
         }
       }
@@ -377,7 +378,7 @@ export default function PartyScreen() {
   const handleCreateParty = async () => {
     const name = eventName.trim();
     if (!name) {
-      Alert.alert("Name Required", "Please enter a name for your event or party.");
+      showAppAlert("Name Required", "Please enter a name for your event or party.");
       return;
     }
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -404,7 +405,7 @@ export default function PartyScreen() {
     } catch (e: any) {
       const errMsg = e?.message || String(e);
       console.error("Create party error:", errMsg);
-      Alert.alert("Party Error", errMsg);
+      showAppAlert("Party Error", errMsg);
     } finally {
       setIsLoading(false);
     }
@@ -586,7 +587,7 @@ export default function PartyScreen() {
               return (
                 <Pressable key={p.userId} onPress={() => {
                   if (p.userId === userId) return;
-                  Alert.alert(p.username, undefined, [
+                  showAppAlert(p.username, undefined, [
                     { text: "Block", style: "destructive", onPress: () => apiFetch("/blocks", { method: "POST", body: JSON.stringify({ userId: p.userId }) }) },
                     { text: "Report", style: "destructive", onPress: () => apiFetch("/reports", { method: "POST", body: JSON.stringify({ userId: p.userId, reason: "Reported from a party", context: partyCode }) }) },
                     { text: "Cancel", style: "cancel" },

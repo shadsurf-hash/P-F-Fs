@@ -6,7 +6,6 @@ import {
   Pressable,
   Platform,
   ScrollView,
-  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -19,6 +18,7 @@ import { openWebPath } from "@/lib/links";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFindPass } from "@/contexts/FindPassContext";
 import { useSubscription } from "@/lib/revenuecat";
+import { showAppAlert } from "@/components/AppAlert";
 
 const isNative = Platform.OS !== "web";
 
@@ -67,20 +67,19 @@ export default function SettingsScreen() {
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await restore();
-      Alert.alert(
+      showAppAlert(
         "Restore Purchases",
-        "Your purchases have been checked. If you have an active subscription, your premium features will be restored.",
-        [{ text: "OK" }]
+        "Your purchases have been checked. If you have an active subscription, your premium features will be restored."
       );
     } catch {
-      Alert.alert("Error", "Could not restore purchases. Please try again.", [{ text: "OK" }]);
+      showAppAlert("Error", "Could not restore purchases. Please try again.");
     }
   };
 
   const handleGetVerified = () => {
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (userIsVerified) {
-      Alert.alert("Already Verified", "You already have the verification badge!", [{ text: "OK" }]);
+      showAppAlert("Already Verified", "You already have the verification badge!");
       return;
     }
     setShowVerifiedGate(true);
@@ -88,22 +87,7 @@ export default function SettingsScreen() {
 
   const handleManageSubscription = () => {
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (isSubscribed) {
-      if (Platform.OS === "ios") {
-        import("expo-web-browser").then((m) =>
-          m.openBrowserAsync("https://apps.apple.com/account/subscriptions")
-        );
-      } else if (Platform.OS === "android") {
-        import("expo-web-browser").then((m) =>
-          m.openBrowserAsync("https://play.google.com/store/account/subscriptions")
-        );
-      } else {
-        Alert.alert("Manage Subscription", "Visit the App Store or Google Play to manage your subscription.");
-      }
-    } else {
-      setPremiumGateFeature(null);
-      setShowPremiumGate(true);
-    }
+    router.push("/subscription");
   };
 
   return (
@@ -245,7 +229,7 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <SettingsRow icon="log-out" iconColor="#f59e0b" label="Log out" onPress={() => logout().then(() => router.replace("/login"))} />
           <SettingsRow icon="trash" iconColor="#ef4444" label="Delete account" onPress={() => {
-            Alert.alert("Delete account", "This removes your account and cannot be undone.", [
+            showAppAlert("Delete account", "This removes your account and cannot be undone.", [
               { text: "Cancel", style: "cancel" },
               { text: "Delete", style: "destructive", onPress: () => deleteAccount().then(() => router.replace("/")) },
             ]);

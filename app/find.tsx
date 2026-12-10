@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
@@ -8,9 +8,12 @@ import * as Location from "expo-location";
 import Colors from "@/constants/colors";
 import { FLIRT_MODE_TIMEOUT_MS } from "@/constants/brand";
 import { apiFetch, apiJson } from "@/lib/api";
+import { getCurrentPosition } from "@/lib/location";
+import { useAuth } from "@/contexts/AuthContext";
 import { useFindPass } from "@/contexts/FindPassContext";
 import NearbyMap from "@/components/NearbyMap";
 import type { NearbyMapUser } from "@/components/nearby-map-types";
+import { showAppAlert } from "@/components/AppAlert";
 
 type NearbyUser = NearbyMapUser;
 
@@ -18,6 +21,7 @@ const RADII = [0.5, 1, 5, 10];
 
 export default function FindScreen() {
   const insets = useSafeAreaInsets();
+  const { refreshMe } = useAuth();
   const { hasAccess, setShowPremiumGate, setPremiumGateFeature } = useFindPass();
   const [flirtMode, setFlirtMode] = useState(false);
   const [radius, setRadius] = useState(1);
@@ -27,23 +31,56 @@ export default function FindScreen() {
   const [denied, setDenied] = useState(false);
   const startedAt = useRef(0);
 
+  const openPremiumGate = useCallback(() => {
+    setFlirtMode(false);
+    setPremiumGateFeature("find");
+    setShowPremiumGate(true);
+  }, [setPremiumGateFeature, setShowPremiumGate]);
+
   const turnOff = useCallback(async () => {
     setFlirtMode(false);
     await apiFetch("/locations", { method: "DELETE" }).catch(() => undefined);
   }, []);
 
   const publish = useCallback(async (latitude: number, longitude: number) => {
-    await apiFetch("/locations", { method: "POST", body: JSON.stringify({ lat: latitude, lng: longitude }) });
-    const data = await apiJson<{ users: NearbyUser[] }>(`/locations/nearby?lat=${latitude}&lng=${longitude}&radius=${radius}`);
-    setUsers(data.users.filter((user) => !hidden.includes(user.userId)));
-  }, [hidden, radius]);
+    if (!hasAccess) {
+      openPremiumGate();
+      return;
+    }
+    try {
+      const post = await apiFetch("/locations", {
+        method: "POST",
+        body: JSON.stringify({ lat: latitude, lng: longitude }),
+      });
+      if (!post.ok) {
+        const body = await post.json().catch(() => ({}));
+        throw new Error(body.error || `${post.status}`);
+      }
+      const data = await apiJson<{ users: NearbyUser[] }>(
+        `/locations/nearby?lat=${latitude}&lng=${longitude}&radius=${radius}`
+      );
+      setUsers(data.users.filter((user) => !hidden.includes(user.userId)));
+    } catch (error: any) {
+      const message = String(error?.message || "");
+      if (message.toLowerCase().includes("premium")) {
+        await apiFetch("/me/entitlements/sync", { method: "POST" }).catch(() => undefined);
+        await refreshMe().catch(() => undefined);
+        openPremiumGate();
+        return;
+      }
+      console.warn("Find publish failed:", message);
+    }
+  }, [hasAccess, hidden, openPremiumGate, radius, refreshMe]);
 
   useEffect(() => {
     if (!hasAccess) {
-      setPremiumGateFeature("find");
-      setShowPremiumGate(true);
+      openPremiumGate();
+      return;
     }
-  }, [hasAccess, setPremiumGateFeature, setShowPremiumGate]);
+    apiFetch("/me/entitlements/sync", { method: "POST" })
+      .then(() => refreshMe())
+      .catch(() => undefined);
+  }, [hasAccess, openPremiumGate, refreshMe]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
@@ -53,20 +90,27 @@ export default function FindScreen() {
   }, [turnOff]);
 
   useEffect(() => {
-    if (!flirtMode) return;
+    if (!flirtMode || !hasAccess) return;
     startedAt.current = Date.now();
-    let timer: ReturnType<typeof setInterval>;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let cancelled = false;
     const run = async () => {
-      if (Date.now() - startedAt.current > FLIRT_MODE_TIMEOUT_MS) {
-        await turnOff();
-        return;
+      try {
+        if (Date.now() - startedAt.current > FLIRT_MODE_TIMEOUT_MS) {
+          await turnOff();
+          return;
+        }
+        const position = await getCurrentPosition();
+        if (cancelled) return;
+        const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        setMe(next);
+        await publish(next.latitude, next.longitude);
+      } catch (error) {
+        console.warn("Find flirt loop failed:", error);
       }
-      const position = await Location.getCurrentPositionAsync({});
-      const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-      setMe(next);
-      await publish(next.latitude, next.longitude);
     };
     Location.requestForegroundPermissionsAsync().then(({ status }) => {
+      if (cancelled) return;
       if (status !== "granted") {
         setDenied(true);
         setFlirtMode(false);
@@ -75,11 +119,14 @@ export default function FindScreen() {
       run();
       timer = setInterval(run, 20000);
     });
-    return () => clearInterval(timer);
-  }, [flirtMode, publish, turnOff]);
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [flirtMode, hasAccess, publish, turnOff]);
 
   const moderate = (user: NearbyUser) => {
-    Alert.alert(user.username || "Person", undefined, [
+    showAppAlert(user.username || "Person", undefined, [
       { text: "Hide", onPress: () => setHidden((current) => [...current, user.userId]) },
       { text: "Block", style: "destructive", onPress: () => apiFetch("/blocks", { method: "POST", body: JSON.stringify({ userId: user.userId }) }) },
       { text: "Report", style: "destructive", onPress: () => apiFetch("/reports", { method: "POST", body: JSON.stringify({ userId: user.userId, reason: "Reported from Find", context: "find" }) }) },
@@ -104,7 +151,17 @@ export default function FindScreen() {
             </Pressable>
           ))}
         </View>
-        <Pressable onPress={() => (flirtMode ? turnOff() : setFlirtMode(true))} style={[styles.toggle, flirtMode && styles.toggleOn]}>
+        <Pressable
+          onPress={() => {
+            if (!hasAccess) {
+              openPremiumGate();
+              return;
+            }
+            if (flirtMode) turnOff();
+            else setFlirtMode(true);
+          }}
+          style={[styles.toggle, flirtMode && styles.toggleOn]}
+        >
           <Text style={styles.toggleText}>{flirtMode ? "Flirt Mode on" : "Turn on Flirt Mode"}</Text>
         </Pressable>
       </View>

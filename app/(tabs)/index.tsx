@@ -7,7 +7,6 @@ import {
   Platform,
   ScrollView,
   Dimensions,
-  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -31,6 +30,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFindPass } from "@/contexts/FindPassContext";
 import { useSubscription } from "@/lib/revenuecat";
 import { openWebPath } from "@/lib/links";
+import { showAppAlert } from "@/components/AppAlert";
 
 const SCREEN_H = Dimensions.get("window").height;
 const isNative = Platform.OS !== "web";
@@ -134,9 +134,9 @@ export default function HomeScreen() {
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await restore();
-      Alert.alert("Restore Purchases", "Your purchases have been checked.", [{ text: "OK" }]);
+      showAppAlert("Restore Purchases", "Your purchases have been checked.");
     } catch {
-      Alert.alert("Error", "Could not restore purchases.", [{ text: "OK" }]);
+      showAppAlert("Error", "Could not restore purchases.");
     }
   };
 
@@ -232,8 +232,10 @@ export default function HomeScreen() {
         {/* ========== SECTION 4: FIND (PREMIUM TEASER) ========== */}
         <View style={styles.section}>
           <View style={styles.sectionTitleRow}>
-            <Ionicons name="diamond" size={20} color="#22d3ee" />
-            <Text style={styles.sectionTitle}>Find Nearby</Text>
+            <View style={styles.sectionTitleIcon}>
+              <Ionicons name="diamond" size={20} color="#22d3ee" />
+            </View>
+            <Text style={styles.sectionTitleInRow}>Find Nearby</Text>
           </View>
 
           <View style={styles.findPreview}>
@@ -278,8 +280,10 @@ export default function HomeScreen() {
         {/* ========== SECTION 5: PARTY MODE ========== */}
         <View style={[styles.section, styles.partySection]}>
           <View style={styles.sectionTitleRow}>
-            <Ionicons name="flame" size={20} color="#ff8c00" />
-            <Text style={[styles.sectionTitle, { color: "#ff8c00" }]}>LAVA Party Mode</Text>
+            <View style={styles.sectionTitleIcon}>
+              <Ionicons name="flame" size={20} color="#ff8c00" />
+            </View>
+            <Text style={[styles.sectionTitleInRow, { color: "#ff8c00" }]}>LAVA Party Mode</Text>
           </View>
 
           <View style={styles.partyPreview}>
@@ -320,8 +324,10 @@ export default function HomeScreen() {
         {/* ========== SECTION 5B: LAVA SHOP ========== */}
         <View style={[styles.section, styles.shopSection]}>
           <View style={styles.sectionTitleRow}>
-            <Ionicons name="cart" size={20} color="#e040a0" />
-            <Text style={[styles.sectionTitle, { color: "#e040a0" }]}>Lava Shop</Text>
+            <View style={styles.sectionTitleIcon}>
+              <Ionicons name="cart" size={20} color="#e040a0" />
+            </View>
+            <Text style={[styles.sectionTitleInRow, { color: "#e040a0" }]}>Lava Shop</Text>
           </View>
 
           <View style={styles.shopPreview}>
@@ -358,8 +364,10 @@ export default function HomeScreen() {
 
         <View style={[styles.section, styles.emergencySection]}>
           <View style={styles.sectionTitleRow}>
-            <Ionicons name="shield-checkmark" size={20} color="#4ade80" />
-            <Text style={[styles.sectionTitle, { color: "#4ade80" }]}>Safety tips</Text>
+            <View style={styles.sectionTitleIcon}>
+              <Ionicons name="shield-checkmark" size={20} color="#4ade80" />
+            </View>
+            <Text style={[styles.sectionTitleInRow, { color: "#4ade80" }]}>Safety tips</Text>
           </View>
           <Text style={styles.emergencyDesc}>Only signal people you can see. Meet in public places. You can block or report someone from Find and Party.</Text>
           <Pressable onPress={() => openLink("/community-safety")} style={styles.featureBtn}>
@@ -370,8 +378,10 @@ export default function HomeScreen() {
         {/* ========== SECTION 5D: GET VERIFIED ========== */}
         <View style={[styles.section, styles.verifiedSection]}>
           <View style={styles.sectionTitleRow}>
-            <Ionicons name="checkmark-circle" size={20} color="#1d9bf0" />
-            <Text style={[styles.sectionTitle, { color: "#1d9bf0" }]}>Supporter badge</Text>
+            <View style={styles.sectionTitleIcon}>
+              <Ionicons name="checkmark-circle" size={20} color="#1d9bf0" />
+            </View>
+            <Text style={[styles.sectionTitleInRow, { color: "#1d9bf0" }]}>Supporter badge</Text>
           </View>
 
           <View style={styles.verifiedPreview}>
@@ -426,8 +436,10 @@ export default function HomeScreen() {
         {!isSubscribed && (
           <View style={[styles.section, styles.premiumSection]}>
             <View style={styles.sectionTitleRow}>
-              <Ionicons name="diamond" size={22} color="#a855f7" />
-              <Text style={[styles.sectionTitle, { color: "#a855f7" }]}>Go Premium</Text>
+              <View style={styles.sectionTitleIcon}>
+                <Ionicons name="diamond" size={20} color="#a855f7" />
+              </View>
+              <Text style={[styles.sectionTitleInRow, { color: "#a855f7" }]}>Go Premium</Text>
             </View>
 
             <View style={styles.premiumFeatures}>
@@ -591,15 +603,32 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 22,
+    lineHeight: 28,
     fontFamily: "Poppins_700Bold",
     color: "#fff",
     marginBottom: 16,
+    ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
   },
   sectionTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     marginBottom: 16,
+  },
+  sectionTitleIcon: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sectionTitleInRow: {
+    flexShrink: 1,
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: "Poppins_700Bold",
+    color: "#fff",
+    marginBottom: 0,
+    ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
   },
   sectionDesc: {
     fontSize: 14,
@@ -718,13 +747,16 @@ const styles = StyleSheet.create({
   lockRow: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "flex-start",
     gap: 6,
     marginBottom: 12,
   },
   lockText: {
     fontSize: 12,
+    lineHeight: 16,
     fontFamily: "Poppins_600SemiBold",
     color: Colors.dark.textMuted,
+    ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
   },
 
   featureBtn: {
@@ -873,8 +905,10 @@ const styles = StyleSheet.create({
   },
   verifiedPerkText: {
     fontSize: 12,
+    lineHeight: 16,
     fontFamily: "Poppins_400Regular",
     color: Colors.dark.textSecondary,
+    ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
   },
   verifiedDesc: {
     fontSize: 14,
@@ -897,8 +931,10 @@ const styles = StyleSheet.create({
   },
   premiumFeatureText: {
     fontSize: 15,
+    lineHeight: 20,
     fontFamily: "Poppins_500Medium",
     color: "#fff",
+    ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
   },
   premiumCta: {
     flexDirection: "row",
@@ -911,13 +947,15 @@ const styles = StyleSheet.create({
   },
   premiumCtaText: {
     fontSize: 16,
+    lineHeight: 22,
     fontFamily: "Poppins_700Bold",
     color: "#fff",
+    ...(Platform.OS === "android" ? { includeFontPadding: false } : null),
   },
 
   safetySection: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 10,
     marginHorizontal: 24,
     marginVertical: 20,

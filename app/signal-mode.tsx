@@ -90,7 +90,10 @@ export default function SignalModeScreen() {
 
       <View style={[styles.header, { paddingTop: topPad }]}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/(tabs)");
+          }}
           style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.7 : 1 }]}
         >
           <Ionicons name="chevron-back" size={22} color="#fff" />
