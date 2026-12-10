@@ -33,6 +33,12 @@ export function FindPassProvider({ children }: { children: ReactNode }) {
 
   const hasAccess = isPremium || isSubscribed;
 
+  useEffect(() => {
+    if (!hasAccess) return;
+    setShowPremiumGate(false);
+    setPremiumGateFeature(null);
+  }, [hasAccess]);
+
   const value = useMemo(
     () => ({
       hasAccess,

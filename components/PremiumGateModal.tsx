@@ -12,9 +12,9 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useFindPass } from "@/contexts/FindPassContext";
-import { useSubscription } from "@/lib/revenuecat";
+import { useSubscription, REVENUECAT_ENTITLEMENT_IDENTIFIER, REVENUECAT_VERIFIED_ENTITLEMENT } from "@/lib/revenuecat";
 import { useAuth } from "@/contexts/AuthContext";
-import { apiFetch } from "@/lib/api";
+import { syncEntitlementsToServer } from "@/lib/entitlements";
 import { APP_NAME } from "@/constants/brand";
 
 const isNative = Platform.OS !== "web";
@@ -61,8 +61,12 @@ export default function PremiumGateModal() {
     }
 
     try {
-      await purchase(packageToPurchase);
-      await apiFetch("/me/entitlements/sync", { method: "POST" }).catch(() => undefined);
+      const customerInfo = await purchase(packageToPurchase);
+      const isPremium =
+        customerInfo?.entitlements?.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
+      const isVerified =
+        customerInfo?.entitlements?.active?.[REVENUECAT_VERIFIED_ENTITLEMENT] !== undefined;
+      await syncEntitlementsToServer({ isPremium, isVerified }).catch(() => undefined);
       await refreshMe();
       setShowPremiumGate(false);
       setPremiumGateFeature(null);
@@ -77,7 +81,13 @@ export default function PremiumGateModal() {
     setError(null);
 
     try {
-      await restore();
+      const customerInfo = await restore();
+      const isPremium =
+        customerInfo?.entitlements?.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
+      const isVerified =
+        customerInfo?.entitlements?.active?.[REVENUECAT_VERIFIED_ENTITLEMENT] !== undefined;
+      await syncEntitlementsToServer({ isPremium, isVerified }).catch(() => undefined);
+      await refreshMe();
       setShowPremiumGate(false);
       setPremiumGateFeature(null);
     } catch (e: any) {

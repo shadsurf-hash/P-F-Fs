@@ -8,9 +8,11 @@ import * as Location from "expo-location";
 import Colors from "@/constants/colors";
 import { FLIRT_MODE_TIMEOUT_MS } from "@/constants/brand";
 import { apiFetch, apiJson } from "@/lib/api";
+import { syncEntitlementsToServer } from "@/lib/entitlements";
 import { getCurrentPosition } from "@/lib/location";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFindPass } from "@/contexts/FindPassContext";
+import { useSubscription } from "@/lib/revenuecat";
 import NearbyMap from "@/components/NearbyMap";
 import type { NearbyMapUser } from "@/components/nearby-map-types";
 import { showAppAlert } from "@/components/AppAlert";
@@ -21,7 +23,8 @@ const RADII = [0.5, 1, 5, 10];
 
 export default function FindScreen() {
   const insets = useSafeAreaInsets();
-  const { refreshMe } = useAuth();
+  const { refreshMe, isVerified } = useAuth();
+  const { isSubscribed, isVerifiedPurchased } = useSubscription();
   const { hasAccess, setShowPremiumGate, setPremiumGateFeature } = useFindPass();
   const [flirtMode, setFlirtMode] = useState(false);
   const [radius, setRadius] = useState(1);
@@ -30,6 +33,7 @@ export default function FindScreen() {
   const [me, setMe] = useState<{ latitude: number; longitude: number } | null>(null);
   const [denied, setDenied] = useState(false);
   const startedAt = useRef(0);
+  const syncedRef = useRef(false);
 
   const openPremiumGate = useCallback(() => {
     setFlirtMode(false);
@@ -37,50 +41,84 @@ export default function FindScreen() {
     setShowPremiumGate(true);
   }, [setPremiumGateFeature, setShowPremiumGate]);
 
+  const pushEntitlements = useCallback(async () => {
+    await syncEntitlementsToServer({
+      isPremium: hasAccess,
+      isVerified: isVerified || isVerifiedPurchased,
+    });
+    await refreshMe();
+  }, [hasAccess, isVerified, isVerifiedPurchased, refreshMe]);
+
   const turnOff = useCallback(async () => {
     setFlirtMode(false);
     await apiFetch("/locations", { method: "DELETE" }).catch(() => undefined);
   }, []);
+
+  const loadNearby = useCallback(async (latitude: number, longitude: number) => {
+    const data = await apiJson<{ users: NearbyUser[] }>(
+      `/locations/nearby?lat=${latitude}&lng=${longitude}&radius=${radius}`
+    );
+    setUsers(data.users.filter((user) => !hidden.includes(user.userId)));
+  }, [hidden, radius]);
 
   const publish = useCallback(async (latitude: number, longitude: number) => {
     if (!hasAccess) {
       openPremiumGate();
       return;
     }
-    try {
-      const post = await apiFetch("/locations", {
+
+    const postLocation = async () =>
+      apiFetch("/locations", {
         method: "POST",
         body: JSON.stringify({ lat: latitude, lng: longitude }),
       });
+
+    try {
+      let post = await postLocation();
       if (!post.ok) {
         const body = await post.json().catch(() => ({}));
-        throw new Error(body.error || `${post.status}`);
+        const message = String(body.error || `${post.status}`);
+        if (message.toLowerCase().includes("premium")) {
+          // RC says Pro but server profile may be stale without secret-key sync.
+          await pushEntitlements();
+          post = await postLocation();
+          if (!post.ok) {
+            const retryBody = await post.json().catch(() => ({}));
+            throw new Error(retryBody.error || `${post.status}`);
+          }
+        } else {
+          throw new Error(message);
+        }
       }
-      const data = await apiJson<{ users: NearbyUser[] }>(
-        `/locations/nearby?lat=${latitude}&lng=${longitude}&radius=${radius}`
-      );
-      setUsers(data.users.filter((user) => !hidden.includes(user.userId)));
+      await loadNearby(latitude, longitude);
     } catch (error: any) {
       const message = String(error?.message || "");
       if (message.toLowerCase().includes("premium")) {
-        await apiFetch("/me/entitlements/sync", { method: "POST" }).catch(() => undefined);
-        await refreshMe().catch(() => undefined);
+        if (hasAccess || isSubscribed) {
+          console.warn("Find publish still blocked after entitlement sync:", message);
+          showAppAlert(
+            "Premium sync needed",
+            "Your purchase is active on this device, but the server could not unlock Find yet. Try again in a moment."
+          );
+          setFlirtMode(false);
+          return;
+        }
         openPremiumGate();
         return;
       }
       console.warn("Find publish failed:", message);
     }
-  }, [hasAccess, hidden, openPremiumGate, radius, refreshMe]);
+  }, [hasAccess, isSubscribed, loadNearby, openPremiumGate, pushEntitlements]);
 
   useEffect(() => {
     if (!hasAccess) {
       openPremiumGate();
       return;
     }
-    apiFetch("/me/entitlements/sync", { method: "POST" })
-      .then(() => refreshMe())
-      .catch(() => undefined);
-  }, [hasAccess, openPremiumGate, refreshMe]);
+    if (syncedRef.current) return;
+    syncedRef.current = true;
+    pushEntitlements().catch(() => undefined);
+  }, [hasAccess, openPremiumGate, pushEntitlements]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {

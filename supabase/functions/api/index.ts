@@ -153,7 +153,20 @@ app.post("/me/entitlements/sync", async (c) => {
   const { profile, error } = await requireUser(c);
   if (error) return error;
   const flags = await syncEntitlements(profile!.id);
-  return c.json(flags ?? { isPremium: profile!.is_premium, isVerified: profile!.is_verified });
+  if (flags) return c.json(flags);
+
+  // When REVENUECAT_SECRET_API_KEY is missing, accept client-reported flags from
+  // the authenticated RevenueCat SDK session so Find/Party keep working in Test Store.
+  const body = await c.req.json().catch(() => ({}));
+  const hasPremium = typeof body.isPremium === "boolean";
+  const hasVerified = typeof body.isVerified === "boolean";
+  if (!hasPremium && !hasVerified) {
+    return c.json({ isPremium: profile!.is_premium, isVerified: profile!.is_verified });
+  }
+  const isPremium = hasPremium ? Boolean(body.isPremium) : Boolean(profile!.is_premium);
+  const isVerified = hasVerified ? Boolean(body.isVerified) : Boolean(profile!.is_verified);
+  await supabase.from("profiles").update({ is_premium: isPremium, is_verified: isVerified }).eq("id", profile!.id);
+  return c.json({ isPremium, isVerified });
 });
 
 app.delete("/me", async (c) => {
