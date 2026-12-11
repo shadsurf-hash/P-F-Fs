@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   Pressable,
-  Modal,
   Platform,
   ActivityIndicator,
 } from "react-native";
@@ -103,15 +102,12 @@ export default function PremiumGateModal() {
 
   const isProcessing = isPurchasing || isRestoring;
 
+  if (!showPremiumGate) return null;
+
   return (
-    <Modal
-      visible={showPremiumGate}
-      transparent
-      animationType="slide"
-      onRequestClose={handleClose}
-    >
-      <Pressable style={styles.overlay} onPress={handleClose}>
-        <View style={styles.card} onStartShouldSetResponder={() => true}>
+    <View style={styles.overlay}>
+      <Pressable style={styles.backdrop} onPress={handleClose} />
+      <View style={styles.card}>
           <View style={styles.handle} />
 
           <View style={styles.gateCallout}>
@@ -199,16 +195,20 @@ export default function PremiumGateModal() {
             Subscription renews automatically until you cancel. Price and period are shown above. Restore Purchases is available here. Terms and Privacy are in Settings.
           </Text>
         </View>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    ...StyleSheet.absoluteFill,
+    zIndex: 50,
+    elevation: 50,
     justifyContent: "flex-end",
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(0,0,0,0.7)",
   },
   card: {
     backgroundColor: Colors.dark.surface,

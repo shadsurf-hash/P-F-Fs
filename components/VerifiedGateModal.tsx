@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   Pressable,
-  Modal,
   Platform,
   ActivityIndicator,
 } from "react-native";
@@ -107,15 +106,12 @@ export default function VerifiedGateModal() {
 
   const isProcessing = isPurchasing || isRestoring;
 
+  if (!showVerifiedGate) return null;
+
   return (
-    <Modal
-      visible={showVerifiedGate}
-      transparent
-      animationType="slide"
-      onRequestClose={handleClose}
-    >
-      <Pressable style={styles.overlay} onPress={handleClose}>
-        <View style={styles.card} onStartShouldSetResponder={() => true}>
+    <View style={styles.overlay}>
+      <Pressable style={styles.backdrop} onPress={handleClose} />
+      <View style={styles.card}>
           <View style={styles.handle} />
 
           <View style={styles.iconRow}>
@@ -200,16 +196,20 @@ export default function VerifiedGateModal() {
             Verification is a monthly subscription.{"\n"}Cancel anytime.
           </Text>
         </View>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    ...StyleSheet.absoluteFill,
+    zIndex: 50,
+    elevation: 50,
     justifyContent: "flex-end",
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(0,0,0,0.7)",
   },
   card: {
     backgroundColor: Colors.dark.surface,
