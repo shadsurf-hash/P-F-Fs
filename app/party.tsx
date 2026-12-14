@@ -1050,7 +1050,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   gridOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   gridLine: {
     position: "absolute",

@@ -74,7 +74,6 @@ export default function LandingScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const scrollRef = useRef<ScrollView>(null);
   const shopSectionY = useRef(0);
   const [previewLamp, setPreviewLamp] = React.useState<typeof LANDING_LAMPS[0] | null>(null);
   const [activeCount, setActiveCount] = useState(Math.floor(Math.random() * 23) + 8);
@@ -126,7 +125,6 @@ export default function LandingScreen() {
     <View style={styles.container}>
       <StatusBar style="light" />
       <ScrollView
-        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={[
           styles.scrollContent,

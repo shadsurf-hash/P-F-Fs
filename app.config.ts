@@ -18,12 +18,6 @@ const config: ExpoConfig = {
   icon: "./assets/images/icon.png",
   scheme: brand.APP_SLUG,
   userInterfaceStyle: "dark",
-  newArchEnabled: true,
-  splash: {
-    image: "./assets/images/splash-icon.png",
-    resizeMode: "contain",
-    backgroundColor: "#1a0a2e",
-  },
   ios: {
     supportsTablet: false,
     bundleIdentifier: brand.IOS_BUNDLE_ID,
@@ -72,6 +66,17 @@ const config: ExpoConfig = {
       },
     ],
     "expo-font",
+    "expo-image",
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/images/splash-icon.png",
+        resizeMode: "contain",
+        backgroundColor: "#1a0a2e",
+        imageWidth: 200,
+      },
+    ],
+    "expo-status-bar",
     "expo-web-browser",
     "expo-secure-store",
     "expo-location",
