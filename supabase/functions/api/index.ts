@@ -94,9 +94,17 @@ function partyCode() {
 }
 
 function amazonUrl(row: { asin: string | null; marketplace: string; search_url: string }) {
-  const tag = Deno.env.get("AMAZON_ASSOCIATE_TAG");
-  if (row.asin && tag) return `https://www.amazon.${row.marketplace}/dp/${row.asin}?tag=${tag}`;
-  return row.search_url;
+  const tag = Deno.env.get("AMAZON_ASSOCIATE_TAG")?.trim();
+  const asin = row.asin?.trim().toUpperCase() ?? "";
+  try {
+    const url = /^[A-Z0-9]{10}$/.test(asin)
+      ? new URL(`https://www.amazon.${row.marketplace || "com"}/dp/${asin}`)
+      : new URL(row.search_url);
+    if (tag) url.searchParams.set("tag", tag);
+    return url.toString();
+  } catch {
+    return row.search_url;
+  }
 }
 
 async function blockedIds(userId: string) {

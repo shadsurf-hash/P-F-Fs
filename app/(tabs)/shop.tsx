@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,12 +20,12 @@ const IMAGES: Record<string, number> = {
 };
 
 const FALLBACK: Product[] = [
-  { id: "1", name: "Ember Classic", description: "Amber and red retro lava lamp.", imageKey: "ember", url: "https://www.amazon.com/s?k=lava+lamp+red+orange+retro" },
-  { id: "2", name: "Violet Storm", description: "Deep violet wax with a purple glow.", imageKey: "violet", url: "https://www.amazon.com/s?k=lava+lamp+purple+violet" },
-  { id: "3", name: "Nova Pink", description: "Hot pink wax with a magenta glow.", imageKey: "neon", url: "https://www.amazon.com/s?k=lava+lamp+pink+magenta" },
-  { id: "4", name: "Sunrise Retro", description: "Warm orange and gold lava lamp.", imageKey: "sunset", url: "https://www.amazon.com/s?k=lava+lamp+orange+gold+retro" },
-  { id: "5", name: "Arctic LED", description: "Color-shifting LED lamp.", imageKey: "ocean", url: "https://www.amazon.com/s?k=led+lava+lamp+color+changing" },
-  { id: "6", name: "Cosmic Purple", description: "Purple glitter lava lamp.", imageKey: "cosmic", url: "https://www.amazon.com/s?k=lava+lamp+purple+glitter" },
+  { id: "1", name: "Ember Classic", description: "Amber and red retro lava lamp.", imageKey: "ember", url: "https://www.amazon.com.au/dp/B0DMFMDWWX" },
+  { id: "2", name: "Violet Storm", description: "Deep violet wax with a purple glow.", imageKey: "violet", url: "https://www.amazon.com.au/dp/B000Y9PMO6" },
+  { id: "3", name: "Nova Pink", description: "Hot pink wax with a magenta glow.", imageKey: "neon", url: "https://www.amazon.com.au/dp/B079P8K7Y6" },
+  { id: "4", name: "Sunrise Retro", description: "Warm orange and gold lava lamp.", imageKey: "sunset", url: "https://www.amazon.com.au/dp/B0DMFM6VKR" },
+  { id: "5", name: "Arctic LED", description: "Color-shifting LED lamp.", imageKey: "ocean", url: "https://www.amazon.com.au/dp/B0HD6CB18R" },
+  { id: "6", name: "Cosmic Purple", description: "Purple glitter lava lamp.", imageKey: "cosmic", url: "https://www.amazon.com.au/dp/B08PDX4L7L" },
 ];
 
 export default function ShopScreen() {
@@ -33,6 +33,7 @@ export default function ShopScreen() {
   const { width } = useWindowDimensions();
   const cardWidth = (width - 48) / 2;
   const [products, setProducts] = useState<Product[]>(FALLBACK);
+  const [openingId, setOpeningId] = useState<string | null>(null);
 
   useEffect(() => {
     apiJson<{ products: Product[] }>("/shop/products")
@@ -43,6 +44,18 @@ export default function ShopScreen() {
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/(tabs)");
+  };
+
+  const openAmazon = async (product: Product) => {
+    if (openingId) return;
+    setOpeningId(product.id);
+    try {
+      await Linking.openURL(product.url);
+    } catch {
+      // ignore — Amazon may still open, or the device blocked the link
+    } finally {
+      setOpeningId(null);
+    }
   };
 
   return (
@@ -56,17 +69,30 @@ export default function ShopScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24, paddingHorizontal: 16 }}>
       <Text style={styles.subtitle}>Lamps picked for {APP_NAME}</Text>
       <View style={styles.grid}>
-        {products.map((product) => (
+        {products.map((product) => {
+          const loading = openingId === product.id;
+          return (
           <View key={product.id} style={[styles.card, { width: cardWidth }]}>
             <Image source={IMAGES[product.imageKey] ?? IMAGES.ember} style={styles.image} contentFit="contain" />
             <Text style={styles.name}>{product.name}</Text>
             <Text style={styles.description}>{product.description}</Text>
-            <Pressable onPress={() => Linking.openURL(product.url)} style={styles.button}>
-              <Ionicons name="logo-amazon" size={14} color="#fff" />
-              <Text style={styles.buttonText}>Buy on Amazon</Text>
+            <Pressable
+              onPress={() => openAmazon(product)}
+              disabled={loading || openingId !== null}
+              style={[styles.button, (loading || openingId !== null) && styles.buttonDisabled]}
+            >
+              {loading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <>
+                  <Ionicons name="logo-amazon" size={14} color="#fff" />
+                  <Text style={styles.buttonText}>Buy on Amazon</Text>
+                </>
+              )}
             </Pressable>
           </View>
-        ))}
+          );
+        })}
       </View>
       <Text style={styles.disclosure}>{AMAZON_DISCLOSURE}</Text>
     </ScrollView>
@@ -85,7 +111,8 @@ const styles = StyleSheet.create({
   image: { width: "100%", height: 120 },
   name: { color: "#fff", fontFamily: "Poppins_700Bold", marginTop: 8 },
   description: { color: Colors.dark.textMuted, fontFamily: "Poppins_400Regular", fontSize: 12, minHeight: 32 },
-  button: { marginTop: 8, backgroundColor: "#e040a0", borderRadius: 10, paddingVertical: 8, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 },
+  button: { marginTop: 8, backgroundColor: "#e040a0", borderRadius: 10, paddingVertical: 8, minHeight: 34, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 },
+  buttonDisabled: { opacity: 0.7 },
   buttonText: { color: "#fff", fontFamily: "Poppins_600SemiBold", fontSize: 12 },
   disclosure: { color: Colors.dark.textMuted, fontFamily: "Poppins_400Regular", fontSize: 12, marginTop: 20 },
 });
