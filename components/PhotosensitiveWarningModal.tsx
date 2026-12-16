@@ -44,15 +44,15 @@ export default function PhotosensitiveWarningModal() {
             <Ionicons name="warning" size={s(32, 26)} color="#facc15" />
           </View>
 
-          <Text style={styles.title} maxFontSizeMultiplier={1}>
+          <Text style={styles.title}>
             Photosensitive Warning
           </Text>
 
-          <Text style={styles.body} maxFontSizeMultiplier={1}>
+          <Text style={styles.body}>
             This app contains flashing lights, colour sequences, and animated visual effects that may affect people with photosensitive epilepsy or other photosensitive conditions.
           </Text>
 
-          <Text style={styles.body} maxFontSizeMultiplier={1}>
+          <Text style={styles.body}>
             If you or anyone in your household has a photosensitive condition, please consult a doctor before using this app.
           </Text>
 
@@ -61,7 +61,7 @@ export default function PhotosensitiveWarningModal() {
             style={({ pressed }) => [styles.btn, { opacity: pressed ? 0.85 : 1 }]}
             testID="button-photosensitive-ok"
           >
-            <Text style={styles.btnText} maxFontSizeMultiplier={1}>I Understand</Text>
+            <Text style={styles.btnText}>I Understand</Text>
           </Pressable>
         </View>
       </Pressable>

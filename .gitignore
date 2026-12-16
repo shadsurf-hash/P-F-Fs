@@ -45,3 +45,5 @@ server_dist/
 
 # Process state
 *.pid
+
+google-service-account.json

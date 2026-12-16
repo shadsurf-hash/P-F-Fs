@@ -97,12 +97,12 @@ export default function OnboardingModal() {
               <Text style={styles.emoji}>{screen.emoji}</Text>
             </View>
 
-            <Text style={styles.title} maxFontSizeMultiplier={1}>{screen.title}</Text>
-            <Text style={styles.body} maxFontSizeMultiplier={1}>{screen.body}</Text>
+            <Text style={styles.title}>{screen.title}</Text>
+            <Text style={styles.body}>{screen.body}</Text>
 
             <View style={[styles.hintBox, { borderColor: `${screen.iconColor}30`, backgroundColor: `${screen.iconColor}10` }]}>
               <Ionicons name="information-circle-outline" size={s(13, 11)} color={screen.iconColor} />
-              <Text style={[styles.hintText, { color: screen.iconColor }]} maxFontSizeMultiplier={1}>{screen.hint}</Text>
+              <Text style={[styles.hintText, { color: screen.iconColor }]}>{screen.hint}</Text>
             </View>
           </Animated.View>
 
@@ -128,7 +128,7 @@ export default function OnboardingModal() {
             ]}
             testID="button-onboarding-next"
           >
-            <Text style={styles.nextBtnText} maxFontSizeMultiplier={1}>
+            <Text style={styles.nextBtnText}>
               {page < SCREENS.length - 1 ? "Next" : "Let's Go!"}
             </Text>
             <Ionicons

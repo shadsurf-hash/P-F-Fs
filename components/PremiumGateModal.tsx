@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   Pressable,
-  Modal,
   Platform,
   ActivityIndicator,
 } from "react-native";
@@ -12,7 +11,10 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useFindPass } from "@/contexts/FindPassContext";
-import { useSubscription } from "@/lib/revenuecat";
+import { useSubscription, REVENUECAT_ENTITLEMENT_IDENTIFIER, REVENUECAT_VERIFIED_ENTITLEMENT } from "@/lib/revenuecat";
+import { useAuth } from "@/contexts/AuthContext";
+import { syncEntitlementsToServer } from "@/lib/entitlements";
+import { APP_NAME } from "@/constants/brand";
 
 const isNative = Platform.OS !== "web";
 const s = (web: number, native: number) => (isNative ? native : web);
@@ -22,12 +24,12 @@ const FEATURES = [
   { icon: "flame", color: "#ff8c00", text: "Join LAVA Party Mode" },
   { icon: "flash", color: "#facc15", text: "Send unlimited signals" },
   { icon: "sparkles", color: "#a855f7", text: "Access premium visual effects" },
-  { icon: "cart", color: "#e040a0", text: "Access the Lava Shop" },
 ] as const;
 
 export default function PremiumGateModal() {
   const { showPremiumGate, setShowPremiumGate, setPremiumGateFeature } = useFindPass();
   const { offerings, purchase, restore, isPurchasing, isRestoring, offeringsLoaded } = useSubscription();
+  const { refreshMe } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -58,7 +60,13 @@ export default function PremiumGateModal() {
     }
 
     try {
-      await purchase(packageToPurchase);
+      const customerInfo = await purchase(packageToPurchase);
+      const isPremium =
+        customerInfo?.entitlements?.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
+      const isVerified =
+        customerInfo?.entitlements?.active?.[REVENUECAT_VERIFIED_ENTITLEMENT] !== undefined;
+      await syncEntitlementsToServer({ isPremium, isVerified }).catch(() => undefined);
+      await refreshMe();
       setShowPremiumGate(false);
       setPremiumGateFeature(null);
     } catch (e: any) {
@@ -72,7 +80,13 @@ export default function PremiumGateModal() {
     setError(null);
 
     try {
-      await restore();
+      const customerInfo = await restore();
+      const isPremium =
+        customerInfo?.entitlements?.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
+      const isVerified =
+        customerInfo?.entitlements?.active?.[REVENUECAT_VERIFIED_ENTITLEMENT] !== undefined;
+      await syncEntitlementsToServer({ isPremium, isVerified }).catch(() => undefined);
+      await refreshMe();
       setShowPremiumGate(false);
       setPremiumGateFeature(null);
     } catch (e: any) {
@@ -88,15 +102,12 @@ export default function PremiumGateModal() {
 
   const isProcessing = isPurchasing || isRestoring;
 
+  if (!showPremiumGate) return null;
+
   return (
-    <Modal
-      visible={showPremiumGate}
-      transparent
-      animationType="slide"
-      onRequestClose={handleClose}
-    >
-      <Pressable style={styles.overlay} onPress={handleClose}>
-        <View style={styles.card} onStartShouldSetResponder={() => true}>
+    <View style={styles.overlay}>
+      <Pressable style={styles.backdrop} onPress={handleClose} />
+      <View style={styles.card}>
           <View style={styles.handle} />
 
           <View style={styles.gateCallout}>
@@ -114,7 +125,7 @@ export default function PremiumGateModal() {
           </View>
 
           <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
-            Unlock PurpleFlirt Premium
+            Unlock {APP_NAME} Premium
           </Text>
 
           <View style={styles.featureList}>
@@ -181,19 +192,23 @@ export default function PremiumGateModal() {
           </Pressable>
 
           <Text style={styles.legalText}>
-            Free download. Subscription required for Premium features.{"\n"}Cancel anytime.
+            Subscription renews automatically until you cancel. Price and period are shown above. Restore Purchases is available here. Terms and Privacy are in Settings.
           </Text>
         </View>
-      </Pressable>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    ...StyleSheet.absoluteFill,
+    zIndex: 50,
+    elevation: 50,
     justifyContent: "flex-end",
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(0,0,0,0.7)",
   },
   card: {
     backgroundColor: Colors.dark.surface,

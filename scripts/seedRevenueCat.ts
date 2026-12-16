@@ -36,7 +36,7 @@ const PRODUCT_USER_FACING_TITLE = "Premium Monthly";
 const PRODUCT_DURATION = "P1M";
 
 const APP_STORE_APP_NAME = "PurpleFlirt iOS";
-const APP_STORE_BUNDLE_ID = "com.purple-flirt-chat.replit";
+const APP_STORE_BUNDLE_ID = "com.purple-flirt";
 const PLAY_STORE_APP_NAME = "PurpleFlirt Android";
 const PLAY_STORE_PACKAGE_NAME = "com.purple-flirt-chat.replit";
 

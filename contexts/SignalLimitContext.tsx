@@ -24,9 +24,10 @@ function getTodayKey(): string {
 }
 
 export function SignalLimitProvider({ children }: { children: ReactNode }) {
-  const { isLoggedIn, isVerified } = useAuth();
+  const { isLoggedIn, isVerified, isPremium } = useAuth();
   const { isSubscribed, isVerifiedPurchased } = useSubscription();
   const userIsVerified = isVerified || isVerifiedPurchased;
+  const unlimited = isPremium || isSubscribed;
   const [signalsUsed, setSignalsUsed] = useState(0);
   const [loaded, setLoaded] = useState(false);
 
@@ -65,7 +66,7 @@ export function SignalLimitProvider({ children }: { children: ReactNode }) {
   const effectiveLimit = userIsVerified ? VERIFIED_DAILY_LIMIT : FREE_DAILY_LIMIT;
 
   const useSignal = useCallback((): boolean => {
-    if (isSubscribed) return true;
+    if (unlimited) return true;
 
     const newCount = signalsUsed + 1;
     setSignalsUsed(newCount);
@@ -74,9 +75,9 @@ export function SignalLimitProvider({ children }: { children: ReactNode }) {
       [STORAGE_KEY_COUNT, String(newCount)],
     ]);
     return true;
-  }, [isSubscribed, signalsUsed, effectiveLimit]);
+  }, [unlimited, signalsUsed, effectiveLimit]);
 
-  const isUnlimited = isSubscribed;
+  const isUnlimited = unlimited;
   const signalsRemaining = isUnlimited ? Infinity : Math.max(0, effectiveLimit - signalsUsed);
 
   const value = useMemo(

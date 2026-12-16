@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import * as Brightness from "expo-brightness";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -106,6 +107,7 @@ export default function SignalScreen() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const winkTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const dismissedRef = useRef(false);
+  const previousBrightness = useRef<number | null>(null);
   const isWink = type === "wink";
 
   const [winkPhase, setWinkPhase] = useState(0);
@@ -120,6 +122,10 @@ export default function SignalScreen() {
     dismissedRef.current = true;
     if (timerRef.current) clearTimeout(timerRef.current);
     try { deactivateKeepAwake("signal-screen"); } catch {}
+    if (Platform.OS !== "web" && previousBrightness.current != null) {
+      Brightness.setBrightnessAsync(previousBrightness.current).catch(() => {});
+      previousBrightness.current = null;
+    }
     if (router.canGoBack()) {
       router.back();
     } else {
@@ -132,6 +138,15 @@ export default function SignalScreen() {
 
     if (Platform.OS !== "web") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (type === "fc") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      }
+      Brightness.getBrightnessAsync()
+        .then((value) => {
+          previousBrightness.current = value;
+          return Brightness.setBrightnessAsync(1);
+        })
+        .catch(() => {});
     }
 
     iconScale.value = withSpring(1, { damping: 12, stiffness: 100 });
@@ -167,6 +182,9 @@ export default function SignalScreen() {
       if (timerRef.current) clearTimeout(timerRef.current);
       winkTimersRef.current.forEach(clearTimeout);
       try { deactivateKeepAwake("signal-screen"); } catch {}
+      if (Platform.OS !== "web" && previousBrightness.current != null) {
+        Brightness.setBrightnessAsync(previousBrightness.current).catch(() => {});
+      }
     };
   }, []);
 
