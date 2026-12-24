@@ -81,7 +81,7 @@ const config: ExpoConfig = {
     "expo-secure-store",
     "expo-location",
     "expo-apple-authentication",
-    "@sentry/react-native",
+    ["@sentry/react-native", { disableAutoUpload: true }],
     ["expo-build-properties", { android: { minSdkVersion: 24 } }],
   ],
   experiments: {
@@ -92,9 +92,9 @@ const config: ExpoConfig = {
     eas: {
       projectId: process.env.EAS_PROJECT_ID || "7e4ce791-0256-4bfb-9780-8ee4405d5ec4",
     },
-    // Local simulator only. EAS Build must not embed the Test Store key.
+    // Local simulator / Expo Go only. Release and EAS builds must not embed the Test Store key.
     revenueCatTestApiKey:
-      process.env.EAS_BUILD === "true"
+      process.env.EAS_BUILD === "true" || process.env.NODE_ENV === "production"
         ? undefined
         : process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY || undefined,
   },

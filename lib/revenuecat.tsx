@@ -18,7 +18,8 @@ let revenueCatConfigured = false;
 
 function localSimulatorTestKey() {
   // expo-constants no longer has isDevice. A simulator reports Device.isDevice === false.
-  if (Platform.OS === "web" || Device.isDevice) return undefined;
+  // Release builds must use the App Store key; RevenueCat rejects Test Store keys there.
+  if (!__DEV__ || Platform.OS === "web" || Device.isDevice) return undefined;
   const key = Constants.expoConfig?.extra?.revenueCatTestApiKey;
   return typeof key === "string" && key.length > 0 ? key : undefined;
 }
