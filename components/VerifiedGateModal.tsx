@@ -6,7 +6,12 @@ import {
   Pressable,
   Platform,
   ActivityIndicator,
+  ScrollView,
+  useWindowDimensions,
+  Animated,
+  PanResponder,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
@@ -31,9 +36,15 @@ export default function VerifiedGateModal() {
   const { showVerifiedGate, setShowVerifiedGate } = useFindPass();
   const { username, refreshMe } = useAuth();
   const { offerings, purchase, restore, isPurchasing, isRestoring, offeringsLoaded } = useSubscription();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [error, setError] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragY = useRef(new Animated.Value(0)).current;
+  const scrollOffset = useRef(0);
+  const closingRef = useRef(false);
+  const dismissRef = useRef<() => void>(() => undefined);
 
   const currentOffering = offerings?.current;
   const verifiedPkg = currentOffering?.availablePackages?.find(
@@ -102,7 +113,45 @@ export default function VerifiedGateModal() {
   const handleClose = () => {
     setShowVerifiedGate(false);
     setError(null);
+    dragY.setValue(0);
+    closingRef.current = false;
   };
+
+  const dismissSheet = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    Animated.timing(dragY, {
+      toValue: height,
+      duration: 180,
+      useNativeDriver: true,
+    }).start(() => handleClose());
+  };
+
+  dismissRef.current = dismissSheet;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        scrollOffset.current <= 0 && gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onPanResponderMove: (_, gesture) => {
+        if (gesture.dy > 0) dragY.setValue(gesture.dy);
+      },
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dy > 110 || gesture.vy > 1.1) dismissRef.current();
+        else Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+      },
+    })
+  ).current;
+
+  useEffect(() => {
+    if (!showVerifiedGate) return;
+    dragY.setValue(0);
+    scrollOffset.current = 0;
+    closingRef.current = false;
+  }, [showVerifiedGate, dragY]);
 
   const isProcessing = isPurchasing || isRestoring;
 
@@ -110,9 +159,30 @@ export default function VerifiedGateModal() {
 
   return (
     <View style={styles.overlay}>
-      <Pressable style={styles.backdrop} onPress={handleClose} />
-      <View style={styles.card}>
-          <View style={styles.handle} />
+      <Pressable style={styles.backdrop} onPress={dismissSheet} />
+      <Animated.View
+        {...panResponder.panHandlers}
+        style={[
+          styles.card,
+          {
+            maxHeight: height - insets.top - 8,
+            paddingBottom: Math.max(s(32, 28), insets.bottom + 12),
+            transform: [{ translateY: dragY }],
+          },
+        ]}
+      >
+        <ScrollView
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            scrollOffset.current = event.nativeEvent.contentOffset.y;
+          }}
+        >
+          <View style={styles.handleHit}>
+            <View style={styles.handle} />
+          </View>
 
           <View style={styles.iconRow}>
             <View style={styles.iconCircle}>
@@ -195,7 +265,8 @@ export default function VerifiedGateModal() {
           <Text style={styles.legalText}>
             Verification is a monthly subscription.{"\n"}Cancel anytime.
           </Text>
-        </View>
+        </ScrollView>
+      </Animated.View>
     </View>
   );
 }
@@ -220,13 +291,17 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: "rgba(29, 155, 240, 0.35)",
   },
+  handleHit: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 2,
+    paddingBottom: s(20, 14),
+  },
   handle: {
     width: 40,
     height: 4,
     borderRadius: 2,
     backgroundColor: Colors.dark.border,
-    alignSelf: "center",
-    marginBottom: s(20, 14),
   },
   iconRow: {
     alignItems: "center",

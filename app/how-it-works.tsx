@@ -6,6 +6,7 @@ import {
   Pressable,
   Platform,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -50,6 +51,8 @@ export default function HowItWorksScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const { fontScale } = useWindowDimensions();
+  const stepDotSize = Math.round(28 * Math.max(fontScale, 1));
 
   return (
     <View style={styles.container}>
@@ -86,8 +89,18 @@ export default function HowItWorksScreen() {
         <View style={styles.stepsContainer}>
           {STEPS.map((step, i) => (
             <View key={step.num} style={styles.stepRow}>
-              <View style={styles.stepTimeline}>
-                <View style={[styles.stepDot, { backgroundColor: step.color }]}>
+              <View style={[styles.stepTimeline, { width: Math.max(40, stepDotSize) }]}>
+                <View
+                  style={[
+                    styles.stepDot,
+                    {
+                      backgroundColor: step.color,
+                      width: stepDotSize,
+                      height: stepDotSize,
+                      borderRadius: stepDotSize / 2,
+                    },
+                  ]}
+                >
                   <Text style={styles.stepNum}>{step.num}</Text>
                 </View>
                 {i < STEPS.length - 1 && (
@@ -286,8 +299,11 @@ const styles = StyleSheet.create({
   },
   stepNum: {
     fontSize: 14,
+    lineHeight: 18,
     fontFamily: "Poppins_700Bold",
     color: "#fff",
+    textAlign: "center",
+    includeFontPadding: false,
   },
   stepLine: {
     width: 2,

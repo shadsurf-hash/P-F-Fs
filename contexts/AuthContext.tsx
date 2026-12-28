@@ -1,9 +1,22 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session } from "@supabase/supabase-js";
+import { SplashScreen } from "expo-router";
+import BootSkeleton from "@/components/BootSkeleton";
 import { apiFetch } from "@/lib/api";
 import { clearRevenueCatUser } from "@/lib/revenuecat";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
+
+function hideSplashSafely() {
+  try {
+    const result = SplashScreen.hideAsync() as Promise<void> | void;
+    if (result && typeof (result as Promise<void>).then === "function") {
+      (result as Promise<void>).catch(() => undefined);
+    }
+  } catch {
+    // Expo Go may throw when the current VC has no splash registered.
+  }
+}
 
 const AGE_KEY = "@auth_age_verified";
 
@@ -36,7 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
   const [ageReady, setAgeReady] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const refreshSeq = useRef(0);
+  const sessionCheckedRef = useRef(false);
 
   const refreshMe = useCallback(async () => {
     const seq = ++refreshSeq.current;
@@ -62,20 +77,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active) setAgeReady(true);
     });
     if (!supabaseConfigured) {
-      setReady(true);
+      sessionCheckedRef.current = true;
+      setSessionChecked(true);
       return () => {
         active = false;
       };
     }
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
-      setSession(data.session);
-      if (data.session) setProfileReady(false);
+      setSession((current) => data.session ?? current);
+      sessionCheckedRef.current = true;
+      setSessionChecked(true);
     }).catch(() => {
-      if (active) setReady(true);
+      if (!active) return;
+      sessionCheckedRef.current = true;
+      setSessionChecked(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
+      if (!active) return;
+      setSession((current) => next ?? (sessionCheckedRef.current ? null : current));
       if (next) setProfileReady(false);
     });
     return () => {
@@ -85,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!sessionChecked) return;
+
     if (!session) {
       setMe(null);
       setProfileReady(true);
@@ -102,7 +124,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [session, refreshMe]);
+  }, [session, sessionChecked, refreshMe]);
+
+  useEffect(() => {
+    if (!ready || !ageReady) return;
+    hideSplashSafely();
+  }, [ready, ageReady]);
 
   const setUsername = useCallback(async (username: string) => {
     const res = await apiFetch("/me/username", { method: "POST", body: JSON.stringify({ username }) });
@@ -148,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     deleteAccount,
   }), [session, isAgeVerified, me, ready, profileReady, ageReady, refreshMe, setUsername, logout, verifyAge, deleteAccount]);
 
-  if (!ready) return null;
+  if (!ready || !ageReady) return <BootSkeleton />;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

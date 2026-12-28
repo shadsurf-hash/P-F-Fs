@@ -7,6 +7,7 @@ import {
   Platform,
   ScrollView,
   Dimensions,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -91,6 +92,8 @@ export default function HomeScreen() {
   const userIsVerified = isVerified || isVerifiedPurchased;
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const { fontScale } = useWindowDimensions();
+  const stepDotSize = Math.round(32 * Math.max(fontScale, 1));
 
   const heroHeight = SCREEN_H - (Platform.OS === "web" ? 67 : 50);
 
@@ -218,7 +221,17 @@ export default function HomeScreen() {
               { num: "4", text: "Let them respond", color: "#e040a0" },
             ].map((step) => (
               <View key={step.num} style={styles.stepRow}>
-                <View style={[styles.stepDot, { backgroundColor: step.color }]}>
+                <View
+                  style={[
+                    styles.stepDot,
+                    {
+                      backgroundColor: step.color,
+                      width: stepDotSize,
+                      height: stepDotSize,
+                      borderRadius: stepDotSize / 2,
+                    },
+                  ]}
+                >
                   <Text style={styles.stepNum}>{step.num}</Text>
                 </View>
                 <Text style={styles.stepText}>{step.text}</Text>
@@ -683,8 +696,11 @@ const styles = StyleSheet.create({
   },
   stepNum: {
     fontSize: 14,
+    lineHeight: 18,
     fontFamily: "Poppins_700Bold",
     color: "#fff",
+    textAlign: "center",
+    includeFontPadding: false,
   },
   stepText: {
     fontSize: 15,

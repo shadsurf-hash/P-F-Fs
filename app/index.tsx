@@ -59,7 +59,14 @@ function SignalPreview({
       <View style={[styles.signalPreviewIcon, { borderColor: `${color}55`, backgroundColor: `${color}20` }]}>
         {iconElement}
       </View>
-      <Text style={[styles.signalPreviewLabel, { color }]} numberOfLines={1}>{label}</Text>
+      <Text
+        style={[styles.signalPreviewLabel, { color }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -760,13 +767,13 @@ const styles = StyleSheet.create({
   signalGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: s(8, 5),
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
   },
   signalPreviewWrap: {
-    width: (SCREEN_WIDTH - s(56, 40) - s(32, 20)) / 5,
+    width: "20%",
     alignItems: "center",
     gap: s(4, 3),
+    marginBottom: s(8, 5),
   },
   signalPreviewIcon: {
     width: s(44, 38),
@@ -777,6 +784,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   signalPreviewLabel: {
+    width: "100%",
     fontSize: s(10, 9),
     fontFamily: "Poppins_700Bold",
     letterSpacing: 0.3,

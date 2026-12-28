@@ -64,7 +64,9 @@ export default function ShopScreen() {
         <Pressable onPress={goBack} style={styles.backBtn} hitSlop={12}>
           <Ionicons name="chevron-back" size={28} color="#fff" />
         </Pressable>
-        <Text style={styles.title}>Lava Shop</Text>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+          Lava Shop
+        </Text>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24, paddingHorizontal: 16 }}>
       <Text style={styles.subtitle}>Lamps picked for {APP_NAME}</Text>
@@ -102,17 +104,17 @@ export default function ShopScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingBottom: 8, gap: 4 },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingRight: 16, paddingBottom: 8, gap: 4 },
   backBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  title: { color: "#fff", fontFamily: "Poppins_800ExtraBold", fontSize: 28, flex: 1 },
+  title: { color: "#fff", fontFamily: "Poppins_800ExtraBold", fontSize: 28, flex: 1, flexShrink: 1 },
   subtitle: { color: Colors.dark.textSecondary, fontFamily: "Poppins_400Regular", marginBottom: 16 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
+  grid: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 16 },
   card: { backgroundColor: Colors.dark.surface, borderRadius: 16, padding: 12 },
   image: { width: "100%", height: 120 },
   name: { color: "#fff", fontFamily: "Poppins_700Bold", marginTop: 8 },
-  description: { color: Colors.dark.textMuted, fontFamily: "Poppins_400Regular", fontSize: 12, minHeight: 32 },
-  button: { marginTop: 8, backgroundColor: "#e040a0", borderRadius: 10, paddingVertical: 8, minHeight: 34, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 },
+  description: { color: Colors.dark.textMuted, fontFamily: "Poppins_400Regular", fontSize: 12, flexGrow: 1, marginBottom: 8 },
+  button: { marginTop: "auto", backgroundColor: "#e040a0", borderRadius: 10, paddingVertical: 8, paddingHorizontal: 8, minHeight: 34, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 6 },
   buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: "#fff", fontFamily: "Poppins_600SemiBold", fontSize: 12 },
+  buttonText: { color: "#fff", fontFamily: "Poppins_600SemiBold", fontSize: 12, flexShrink: 1, textAlign: "center" },
   disclosure: { color: Colors.dark.textMuted, fontFamily: "Poppins_400Regular", fontSize: 12, marginTop: 20 },
 });

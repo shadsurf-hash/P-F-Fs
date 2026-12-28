@@ -144,11 +144,15 @@ export default function AgeVerifyScreen() {
         <Ionicons name="chevron-back" size={24} color={Colors.dark.textSecondary} />
       </Pressable>
 
-      <View
-        style={[
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
           styles.content,
           { paddingTop: topPad + 60, paddingBottom: bottomPad + 20 },
         ]}
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.iconSection}>
           <View style={styles.shieldIcon}>
@@ -212,7 +216,7 @@ export default function AgeVerifyScreen() {
         <Text style={styles.legalText}>
           By verifying your age, you confirm that you are legally allowed to use dating and social services in your jurisdiction. Your date of birth is not stored - only the verification status is saved locally.
         </Text>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -231,8 +235,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  content: {
+  scroll: {
     flex: 1,
+  },
+  content: {
     paddingHorizontal: 24,
   },
   iconSection: {

@@ -1,10 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, router, useSegments, SplashScreen } from "expo-router";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { LogBox, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import BootSkeleton from "@/components/BootSkeleton";
 import PremiumGateModal from "@/components/PremiumGateModal";
 import VerifiedGateModal from "@/components/VerifiedGateModal";
 import PhotosensitiveWarningModal from "@/components/PhotosensitiveWarningModal";
@@ -42,25 +43,12 @@ LogBox.ignoreLogs(["No native splash screen registered for given view controller
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-let splashHidden = false;
-
-function hideSplashSafely() {
-  try {
-    const result = SplashScreen.hideAsync() as Promise<void> | void;
-    if (result && typeof (result as Promise<void>).then === "function") {
-      (result as Promise<void>).catch(() => undefined);
-    }
-  } catch {
-    // Expo Go may throw when the current VC has no splash registered.
-  }
-}
-
 function useProtectedRoute() {
-  const { isLoggedIn, isAgeVerified, needsUsername, profileReady, ageReady } = useAuth();
+  const { isLoggedIn, isAgeVerified, needsUsername, ready, profileReady, ageReady } = useAuth();
   const segments = useSegments();
 
   useEffect(() => {
-    if (!profileReady || !ageReady) return;
+    if (!ready || !profileReady || !ageReady) return;
     const screen = segments[0];
     const needsAuth = screen === "(tabs)" || screen === "find" || screen === "party" || screen === "settings" || screen === "subscription" || screen === "signal-mode";
 
@@ -79,12 +67,19 @@ function useProtectedRoute() {
     if (screen === "login" || screen === "age-verify" || screen === undefined) {
       router.replace("/(tabs)");
     }
-  }, [isLoggedIn, isAgeVerified, needsUsername, profileReady, ageReady, segments]);
+  }, [isLoggedIn, isAgeVerified, needsUsername, ready, profileReady, ageReady, segments]);
 }
 
 function RootLayoutNav() {
-  const { userId } = useAuth();
+  const { userId, profileReady, ageReady } = useAuth();
+  const [bootReady, setBootReady] = useState(false);
   useProtectedRoute();
+
+  useEffect(() => {
+    if (profileReady && ageReady) setBootReady(true);
+  }, [profileReady, ageReady]);
+
+  if (!bootReady) return <BootSkeleton />;
 
   return (
     <>
@@ -154,13 +149,7 @@ export default function RootLayout() {
     Poppins_800ExtraBold,
   });
 
-  useEffect(() => {
-    if (!(fontsLoaded || fontError) || splashHidden) return;
-    splashHidden = true;
-    hideSplashSafely();
-  }, [fontsLoaded, fontError]);
-
-  if (!fontsLoaded && !fontError) return null;
+  if (!fontsLoaded && !fontError) return <BootSkeleton />;
 
   return (
     <ErrorBoundary>
