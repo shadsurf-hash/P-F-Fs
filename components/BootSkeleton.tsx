@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SplashScreen } from "expo-router";
-import Colors from "@/constants/colors";
+
+const BOOT_BACKGROUND = "#1a0a2e";
 
 function hideSplashSafely() {
   try {
@@ -23,7 +24,6 @@ export default function BootSkeleton() {
   const pulse = useRef(new Animated.Value(0.4)).current;
 
   useEffect(() => {
-    hideSplashSafely();
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
@@ -35,7 +35,7 @@ export default function BootSkeleton() {
   }, [pulse]);
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} onLayout={hideSplashSafely}>
       <StatusBar style="light" />
       <Animated.View style={[styles.content, { opacity: pulse }]}>
         <Bone style={styles.lamp} />
@@ -59,7 +59,7 @@ export default function BootSkeleton() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: Colors.dark.background,
+    backgroundColor: BOOT_BACKGROUND,
     paddingTop: 72,
     paddingHorizontal: 24,
   },

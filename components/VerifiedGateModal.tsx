@@ -25,6 +25,34 @@ const s = (web: number, native: number) => (isNative ? native : web);
 
 const BLUE = "#1d9bf0";
 
+function findVerifiedPackage(offerings: any) {
+  const packages: any[] = [];
+  const seen = new Set<string>();
+  const add = (pkg: any) => {
+    if (!pkg) return;
+    const key = `${pkg.identifier || ""}:${pkg.product?.identifier || ""}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    packages.push(pkg);
+  };
+  for (const pkg of offerings?.current?.availablePackages || []) add(pkg);
+  if (offerings?.all) {
+    for (const offering of Object.values(offerings.all) as any[]) {
+      for (const pkg of offering?.availablePackages || []) add(pkg);
+    }
+  }
+  return packages.find((pkg) => {
+    const packageId = String(pkg.identifier || "").toLowerCase();
+    const productId = String(pkg.product?.identifier || "").toLowerCase();
+    return (
+      packageId === "$rc_verified" ||
+      packageId === "verified" ||
+      productId === "verified_monthly" ||
+      productId.includes("verified")
+    );
+  });
+}
+
 const PERKS = [
   { icon: "checkmark-circle", color: BLUE, text: "Supporter badge on the map and in parties" },
   { icon: "flash", color: "#facc15", text: "Receive more flirt signals" },
@@ -46,13 +74,11 @@ export default function VerifiedGateModal() {
   const closingRef = useRef(false);
   const dismissRef = useRef<() => void>(() => undefined);
 
-  const currentOffering = offerings?.current;
-  const verifiedPkg = currentOffering?.availablePackages?.find(
-    (p: any) => p.identifier === "$rc_verified" || p.identifier === "verified"
-  );
+  const verifiedPkg = findVerifiedPackage(offerings);
   const price = verifiedPkg?.product?.priceString;
   const priceLoaded = !!price;
   const pricingUnavailable = (offeringsLoaded || timedOut) && !priceLoaded;
+  const purchaseDisabled = isPurchasing || isRestoring || !priceLoaded;
 
   useEffect(() => {
     if (showVerifiedGate && !priceLoaded) {
@@ -216,8 +242,8 @@ export default function VerifiedGateModal() {
                   <Text style={styles.pricingPeriod}>/ month</Text>
                 </>
               ) : pricingUnavailable ? (
-                <Text style={styles.pricingUnavailable}>
-                  Pricing unavailable — please try again later
+                <Text style={styles.pricingUnavailable} testID="verified-pricing-unavailable">
+                  Pricing unavailable. Please try again later.
                 </Text>
               ) : (
                 <ActivityIndicator size="small" color={BLUE} />
@@ -229,15 +255,28 @@ export default function VerifiedGateModal() {
 
           <Pressable
             onPress={handleBuy}
-            disabled={isProcessing || !priceLoaded}
+            disabled={purchaseDisabled}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: purchaseDisabled }}
+            accessibilityLabel={
+              pricingUnavailable ? "Pricing unavailable" : priceLoaded ? "Get the badge" : "Loading price"
+            }
             style={({ pressed }) => [
               styles.subscribeBtn,
-              { opacity: pressed || isProcessing || !priceLoaded ? 0.7 : 1 },
+              pricingUnavailable && styles.subscribeBtnUnavailable,
+              !pricingUnavailable && pressed && priceLoaded ? { opacity: 0.85 } : null,
             ]}
             testID="button-buy-verified"
           >
             {isPurchasing ? (
               <ActivityIndicator size="small" color="#fff" />
+            ) : pricingUnavailable ? (
+              <Text style={styles.subscribeBtnUnavailableText}>Pricing unavailable</Text>
+            ) : !priceLoaded ? (
+              <>
+                <ActivityIndicator size="small" color="#fff" />
+                <Text style={styles.subscribeBtnText}>Loading price…</Text>
+              </>
             ) : (
               <>
                 <Ionicons name="checkmark-circle" size={s(16, 13)} color="#fff" />
@@ -258,7 +297,13 @@ export default function VerifiedGateModal() {
             )}
           </Pressable>
 
-          <Pressable onPress={handleClose} style={styles.cancelBtn}>
+          <Pressable
+            onPress={handleClose}
+            style={({ pressed }) => [styles.cancelBtn, { opacity: pressed ? 0.75 : 1 }]}
+            testID="verified-maybe-later"
+            accessibilityRole="button"
+            accessibilityLabel="Maybe Later"
+          >
             <Text style={styles.cancelText}>Maybe Later</Text>
           </Pressable>
 
@@ -386,9 +431,9 @@ const styles = StyleSheet.create({
     color: Colors.dark.textMuted,
   },
   pricingUnavailable: {
-    fontSize: s(13, 11),
-    fontFamily: "Poppins_500Medium",
-    color: Colors.dark.textMuted,
+    fontSize: s(15, 14),
+    fontFamily: "Poppins_600SemiBold",
+    color: "#fecaca",
     textAlign: "center",
     paddingHorizontal: s(8, 6),
   },
@@ -403,10 +448,20 @@ const styles = StyleSheet.create({
     marginBottom: s(10, 8),
     minHeight: s(48, 44),
   },
+  subscribeBtnUnavailable: {
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(254, 202, 202, 0.55)",
+  },
   subscribeBtnText: {
     fontSize: s(15, 13),
     fontFamily: "Poppins_700Bold",
     color: "#fff",
+  },
+  subscribeBtnUnavailableText: {
+    fontSize: s(15, 14),
+    fontFamily: "Poppins_700Bold",
+    color: "#fecaca",
   },
   restoreBtn: {
     alignItems: "center",
@@ -422,13 +477,16 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     alignItems: "center",
-    paddingVertical: s(8, 6),
+    justifyContent: "center",
+    paddingVertical: s(12, 10),
+    paddingHorizontal: s(16, 12),
     marginBottom: s(6, 4),
+    minHeight: 44,
   },
   cancelText: {
-    fontSize: s(14, 12),
-    fontFamily: "Poppins_500Medium",
-    color: Colors.dark.textMuted,
+    fontSize: s(16, 15),
+    fontFamily: "Poppins_600SemiBold",
+    color: "#fff",
   },
   errorText: {
     fontSize: s(12, 10),

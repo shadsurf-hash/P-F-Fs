@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, router, useSegments, SplashScreen } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { LogBox, Platform } from "react-native";
+import * as SystemUI from "expo-system-ui";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -41,7 +42,17 @@ import {
 // Expo Go often rejects splash hide on modal view controllers; ignore that noise.
 LogBox.ignoreLogs(["No native splash screen registered for given view controller"]);
 
+const BOOT_BACKGROUND = "#1a0a2e";
+
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+if (Platform.OS !== "web") {
+  SystemUI.setBackgroundColorAsync(BOOT_BACKGROUND).catch(() => undefined);
+}
+
+function replaceAuthRoute(href: "/login" | "/age-verify" | "/(tabs)") {
+  if (router.canDismiss()) router.dismissTo(href);
+  else router.replace(href);
+}
 
 function useProtectedRoute() {
   const { isLoggedIn, isAgeVerified, needsUsername, ready, profileReady, ageReady } = useAuth();
@@ -51,46 +62,47 @@ function useProtectedRoute() {
     if (!ready || !profileReady || !ageReady) return;
     const screen = segments[0];
     const onPublicShop = screen === "(tabs)" && segments[1] === "shop";
-    const needsAuth = (screen === "(tabs)" && !onPublicShop) || screen === "find" || screen === "party" || screen === "settings" || screen === "subscription" || screen === "signal-mode";
+    const needsAuth = (screen === "(tabs)" && !onPublicShop) || screen === "find" || screen === "party" || screen === "settings" || screen === "subscription" || screen === "signal-mode" || screen === "flash";
 
     if (!isLoggedIn) {
-      if (needsAuth) router.replace("/login");
+      if (needsAuth || screen === "age-verify") replaceAuthRoute("/login");
       return;
     }
     if (needsUsername) {
-      if (screen !== "login") router.replace("/login");
+      if (screen !== "login") replaceAuthRoute("/login");
       return;
     }
     if (!isAgeVerified) {
-      if (screen === "login" || needsAuth) router.replace("/age-verify");
+      if (screen !== "age-verify") replaceAuthRoute("/age-verify");
       return;
     }
     if (screen === "login" || screen === "age-verify" || screen === undefined) {
-      router.replace("/(tabs)");
+      replaceAuthRoute("/(tabs)");
     }
   }, [isLoggedIn, isAgeVerified, needsUsername, ready, profileReady, ageReady, segments]);
 }
 
 function RootLayoutNav() {
-  const { userId, profileReady, ageReady } = useAuth();
+  const { userId, ready, profileReady, ageReady } = useAuth();
   const [bootReady, setBootReady] = useState(false);
   useProtectedRoute();
 
   useEffect(() => {
-    if (profileReady && ageReady) setBootReady(true);
-  }, [profileReady, ageReady]);
+    if (ready && profileReady && ageReady) setBootReady(true);
+  }, [ready, profileReady, ageReady]);
 
   if (!bootReady) return <BootSkeleton />;
 
   return (
     <>
     <RevenueCatIdentity userId={userId} />
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="login" />
-      <Stack.Screen name="age-verify" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="shop" />
+    <Stack screenOptions={{ headerShown: false, presentation: "card", contentStyle: { backgroundColor: BOOT_BACKGROUND } }}>
+      <Stack.Screen name="index" options={{ presentation: "card" }} />
+      <Stack.Screen name="login" options={{ presentation: "card", animation: "slide_from_right" }} />
+      <Stack.Screen name="age-verify" options={{ presentation: "card", animation: "slide_from_right" }} />
+      <Stack.Screen name="(tabs)" options={{ presentation: "card", animation: "slide_from_right" }} />
+      <Stack.Screen name="shop" options={{ presentation: "card" }} />
+      <Stack.Screen name="site-page" options={{ presentation: "fullScreenModal", animation: "slide_from_right" }} />
       <Stack.Screen
         name="signal/[type]"
         options={{
@@ -108,18 +120,21 @@ function RootLayoutNav() {
       <Stack.Screen
         name="settings"
         options={{
+          presentation: "fullScreenModal",
           animation: "slide_from_right",
         }}
       />
       <Stack.Screen
         name="subscription"
         options={{
+          presentation: "fullScreenModal",
           animation: "slide_from_right",
         }}
       />
       <Stack.Screen
         name="how-it-works"
         options={{
+          presentation: "fullScreenModal",
           animation: "slide_from_right",
         }}
       />
@@ -132,6 +147,13 @@ function RootLayoutNav() {
       />
       <Stack.Screen
         name="signal-mode"
+        options={{
+          presentation: "fullScreenModal",
+          animation: "fade",
+        }}
+      />
+      <Stack.Screen
+        name="flash"
         options={{
           presentation: "fullScreenModal",
           animation: "fade",
@@ -156,7 +178,7 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <GestureHandlerRootView style={{ flex: 1 }}>
+        <GestureHandlerRootView style={{ flex: 1, backgroundColor: BOOT_BACKGROUND }}>
           {Platform.OS === "web" ? (
             <AuthProvider>
               <SubscriptionProvider>

@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import LavaLamp from "@/components/LavaLamp";
 import SignalButton from "@/components/SignalButton";
 import PremiumGateModal from "@/components/PremiumGateModal";
@@ -44,6 +44,8 @@ export default function SignalModeScreen() {
     }, [])
   );
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ signal?: string | string[] }>();
+  const selectedSignal = Array.isArray(params.signal) ? params.signal[0] : params.signal;
   const { isVerified } = useAuth();
   const { isVerifiedPurchased } = useSubscription();
   const userIsVerified = isVerified || isVerifiedPurchased;
@@ -90,13 +92,17 @@ export default function SignalModeScreen() {
 
       <View style={[styles.header, { paddingTop: topPad }]}>
         <Pressable
+          testID="signal-mode-back"
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
           onPress={() => {
             if (router.canGoBack()) router.back();
             else router.replace("/(tabs)");
           }}
           style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.7 : 1 }]}
         >
-          <Ionicons name="chevron-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={26} color="#fff" />
         </Pressable>
         <View style={styles.headerCenterWrap}>
           <View style={styles.headerCenter}>
@@ -107,22 +113,18 @@ export default function SignalModeScreen() {
               <View style={[styles.trafficDot, { backgroundColor: "#22c55e" }]} />
             </View>
             {userIsVerified && (
-              <Ionicons name="checkmark-circle" size={14} color="#1d9bf0" style={{ marginLeft: 4 }} />
+              <Ionicons name="checkmark-circle" size={16} color="#1d9bf0" style={{ marginLeft: 4 }} />
             )}
           </View>
           <View style={styles.subtitleRow}>
             <Text style={styles.subtitleText}>LAVA LAMP OF LOVE</Text>
             <Text style={styles.subtitleDivider}> | </Text>
-            <Ionicons name="flash" size={9} color="#22d3ee" />
+            <Ionicons name="flash" size={12} color="#22d3ee" />
             <Text style={styles.subtitleFlash}>FLASHsignal</Text>
-            <Text style={styles.subtitleText}> </Text>
-            <View style={[styles.trafficDot, { backgroundColor: "#e74c3c" }]} />
-            <View style={[styles.trafficDot, { backgroundColor: "#eab308" }]} />
-            <View style={[styles.trafficDot, { backgroundColor: "#22c55e" }]} />
           </View>
-          <Text style={styles.headerTagline}>🔮 Lava Lamp = I'm open to flirting</Text>
+          <Text style={styles.headerTagline}>Lava Lamp = I'm open to flirting</Text>
         </View>
-        <View style={{ width: 32 }} />
+        <View style={styles.headerSideSpacer} />
       </View>
 
       <View
@@ -142,6 +144,7 @@ export default function SignalModeScreen() {
               key={signal}
               type={signal}
               size={signalBtnSize}
+              active={selectedSignal === signal}
               onSignalFired={handleSignalFlash}
             />
           ))}
@@ -149,19 +152,24 @@ export default function SignalModeScreen() {
       </View>
 
       {!isUnlimited && (
-        <View style={[
-          styles.signalCounter,
-          {
-            bottom: (bottomInset > 0 ? bottomInset : (isWeb ? 34 : 6)) + 4,
-            right: 12,
-          },
-        ]}>
-          <Ionicons name="flash" size={10} color={signalsRemaining > 0 ? "#facc15" : "#ef4444"} />
+        <View
+          testID="signal-remaining-count"
+          accessibilityRole="text"
+          accessibilityLabel={`${signalsRemaining} of ${dailyLimit} signals left`}
+          style={[
+            styles.signalCounter,
+            {
+              bottom: (bottomInset > 0 ? bottomInset : (isWeb ? 34 : 6)) + 4,
+              right: 12,
+            },
+          ]}
+        >
+          <Ionicons name="flash" size={14} color={signalsRemaining > 0 ? "#facc15" : "#ef4444"} />
           <Text style={[
             styles.signalCounterText,
             { color: signalsRemaining > 0 ? "#facc15" : "#ef4444" },
           ]}>
-            {signalsRemaining}/{dailyLimit}
+            {signalsRemaining}/{dailyLimit} left
           </Text>
         </View>
       )}
@@ -190,16 +198,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingBottom: 6,
+    paddingHorizontal: 8,
+    paddingBottom: 8,
+    gap: 4,
   },
   backBtn: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
+  headerSideSpacer: {
+    width: 44,
+    height: 44,
+  },
   headerCenterWrap: {
+    flex: 1,
     alignItems: "center",
   },
   headerCenter: {
@@ -213,17 +227,17 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   subtitleText: {
-    fontSize: 8,
+    fontSize: 11,
     fontFamily: "Poppins_600SemiBold",
-    color: "rgba(255,255,255,0.45)",
-    letterSpacing: 0.5,
+    color: "rgba(255,255,255,0.72)",
+    letterSpacing: 0.4,
   },
   subtitleDivider: {
-    fontSize: 8,
-    color: "rgba(255,255,255,0.3)",
+    fontSize: 11,
+    color: "rgba(255,255,255,0.45)",
   },
   subtitleFlash: {
-    fontSize: 8,
+    fontSize: 11,
     fontFamily: "Poppins_700Bold",
     color: "#22d3ee",
   },
@@ -240,10 +254,10 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   headerTagline: {
-    fontSize: 9,
+    fontSize: 12,
     fontFamily: "Poppins_600SemiBold",
     color: "#ff8c00",
-    marginTop: 2,
+    marginTop: 3,
   },
   headerDesc: {
     fontSize: 8,
@@ -289,17 +303,17 @@ const styles = StyleSheet.create({
     position: "absolute",
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    gap: 5,
+    backgroundColor: "rgba(0,0,0,0.78)",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(250, 204, 21, 0.2)",
+    borderColor: "rgba(250, 204, 21, 0.45)",
   },
   signalCounterText: {
-    fontSize: 10,
-    fontFamily: "Poppins_600SemiBold",
+    fontSize: 13,
+    fontFamily: "Poppins_700Bold",
   },
   flashOverlay: {
     ...StyleSheet.absoluteFill,

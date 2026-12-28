@@ -29,6 +29,7 @@ import { APP_NAME } from "@/constants/brand";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { showAppAlert } from "@/components/AppAlert";
+import { openWebPath } from "@/lib/links";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -83,7 +84,7 @@ function GoogleSignInButton({ onSignedIn }: { onSignedIn: () => void }) {
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { needsUsername, setUsername, isLoggedIn, isAgeVerified, profileReady } = useAuth();
+  const { needsUsername, setUsername, isLoggedIn, isAgeVerified, profileReady, ageReady } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -105,13 +106,15 @@ export default function LoginScreen() {
   }, [pulse]);
 
   useEffect(() => {
-    if (!isLoading || !isLoggedIn || !profileReady) return;
+    if (!isLoading || !isLoggedIn || !profileReady || !ageReady) return;
     if (needsUsername) {
       setIsLoading(false);
       return;
     }
-    router.replace(isAgeVerified ? "/(tabs)" : "/age-verify");
-  }, [isLoading, isLoggedIn, profileReady, needsUsername, isAgeVerified]);
+    const nextRoute = isAgeVerified ? "/(tabs)" : "/age-verify";
+    if (router.canDismiss()) router.dismissTo(nextRoute);
+    else router.replace(nextRoute);
+  }, [isLoading, isLoggedIn, profileReady, ageReady, needsUsername, isAgeVerified]);
 
   const glowStyle = useAnimatedStyle(() => ({ opacity: interpolate(pulse.value, [0, 1], [0.2, 0.5]) }));
 
@@ -160,7 +163,8 @@ export default function LoginScreen() {
       }
       if (mode === "sign-up") {
         await setUsername(name.trim());
-        router.replace("/age-verify");
+        if (router.canDismiss()) router.dismissTo("/age-verify");
+        else router.replace("/age-verify");
         return;
       }
       signedIn = true;
@@ -196,7 +200,8 @@ export default function LoginScreen() {
     setIsLoading(true);
     try {
       await setUsername(username.trim());
-      router.replace("/age-verify");
+      if (router.canDismiss()) router.dismissTo("/age-verify");
+      else router.replace("/age-verify");
     } catch (error) {
       setUsernameError(error instanceof Error ? error.message : "Try another username");
     } finally {
@@ -208,6 +213,7 @@ export default function LoginScreen() {
     <View style={styles.container}>
       <StatusBar style="light" />
       <Pressable
+        testID="login-back"
         onPress={() => {
           if (router.canGoBack()) router.back();
           else router.replace("/");
@@ -236,6 +242,8 @@ export default function LoginScreen() {
                   style={styles.input}
                   placeholder="Username"
                   placeholderTextColor={Colors.dark.textMuted}
+                  accessibilityLabel="Username"
+                  testID="login-username"
                   value={username}
                   onChangeText={(value) => {
                     setUsernameValue(value);
@@ -245,7 +253,13 @@ export default function LoginScreen() {
                   autoCorrect={false}
                 />
               </View>
-              {usernameError ? <Text style={styles.fieldError}>{usernameError}</Text> : null}
+              {usernameError ? (
+                <Text style={styles.fieldError}>{usernameError}</Text>
+              ) : (
+                <Text style={styles.fieldHint} testID="login-username-hint">
+                  Use 3 to 20 letters, numbers, or underscores
+                </Text>
+              )}
             </View>
             <Pressable onPress={saveUsername} disabled={isLoading} style={styles.submitButton}>
               <Text style={styles.submitText}>{isLoading ? "Please wait..." : "Continue"}</Text>
@@ -260,8 +274,10 @@ export default function LoginScreen() {
                     <Ionicons name="person-outline" size={20} color={Colors.dark.textMuted} />
                     <TextInput
                       style={styles.input}
-                      placeholder="Name"
+                      placeholder="Username"
                       placeholderTextColor={Colors.dark.textMuted}
+                      accessibilityLabel="Username"
+                      testID="login-signup-username"
                       value={name}
                       onChangeText={(value) => {
                         setName(value);
@@ -271,7 +287,13 @@ export default function LoginScreen() {
                       autoCorrect={false}
                     />
                   </View>
-                  {nameError ? <Text style={styles.fieldError}>{nameError}</Text> : null}
+                  {nameError ? (
+                    <Text style={styles.fieldError}>{nameError}</Text>
+                  ) : (
+                    <Text style={styles.fieldHint} testID="login-signup-username-hint">
+                      Use 3 to 20 letters, numbers, or underscores
+                    </Text>
+                  )}
                 </View>
               ) : null}
               <View>
@@ -317,6 +339,7 @@ export default function LoginScreen() {
                 <Text style={styles.submitText}>{isLoading ? "Please wait..." : mode === "sign-in" ? "Sign in" : "Create account"}</Text>
               </Pressable>
               <Pressable
+                testID="login-switch-mode"
                 onPress={() => {
                   clearFieldErrors();
                   setMode(mode === "sign-in" ? "sign-up" : "sign-in");
@@ -335,7 +358,26 @@ export default function LoginScreen() {
             </View>
           </>
         )}
-        <Text style={[styles.termsText, { paddingBottom: bottomPad + 16 }]}>By continuing, you agree to our Terms of Service and Privacy Policy</Text>
+        <Text style={[styles.termsText, { paddingBottom: bottomPad + 16 }]}>
+          By continuing, you agree to our{" "}
+          <Text
+            testID="login-terms-link"
+            accessibilityRole="link"
+            style={styles.termsLink}
+            onPress={() => openWebPath("/terms")}
+          >
+            Terms of Service
+          </Text>
+          {" "}and{" "}
+          <Text
+            testID="login-privacy-link"
+            accessibilityRole="link"
+            style={styles.termsLink}
+            onPress={() => openWebPath("/privacy-policy")}
+          >
+            Privacy{"\u00A0"}Policy
+          </Text>
+        </Text>
       </ScrollView>
     </View>
   );
@@ -355,6 +397,7 @@ const styles = StyleSheet.create({
   inputGroupError: { borderColor: "#ef4444" },
   input: { flex: 1, fontSize: 15, fontFamily: "Poppins_400Regular", color: "#fff" },
   fieldError: { marginTop: 6, marginLeft: 4, fontSize: 12, fontFamily: "Poppins_500Medium", color: "#ef4444" },
+  fieldHint: { marginTop: 6, marginLeft: 4, fontSize: 12, fontFamily: "Poppins_400Regular", color: Colors.dark.textMuted },
   formError: { fontSize: 13, fontFamily: "Poppins_500Medium", color: "#ef4444", textAlign: "center", lineHeight: 18 },
   submitButton: { backgroundColor: Colors.dark.magenta, paddingVertical: 16, borderRadius: 14, alignItems: "center", marginTop: 4 },
   submitText: { fontSize: 16, fontFamily: "Poppins_700Bold", color: "#fff" },
@@ -362,4 +405,5 @@ const styles = StyleSheet.create({
   socialRow: { flexDirection: "row", justifyContent: "center", gap: 16, marginBottom: 24 },
   socialButton: { width: 56, height: 56, borderRadius: 16, backgroundColor: Colors.dark.surfaceElevated, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: Colors.dark.border },
   termsText: { fontSize: 11, fontFamily: "Poppins_400Regular", color: Colors.dark.textMuted, textAlign: "center", lineHeight: 16 },
+  termsLink: { fontFamily: "Poppins_600SemiBold", color: Colors.dark.purpleLight, textDecorationLine: "underline" },
 });

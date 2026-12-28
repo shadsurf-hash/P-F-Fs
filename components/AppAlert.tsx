@@ -6,6 +6,7 @@ import {
   Pressable,
   Modal,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import Colors from "@/constants/colors";
 
@@ -15,7 +16,9 @@ const s = (web: number, native: number) => (isNative ? native : web);
 export type AppAlertButton = {
   text: string;
   style?: "default" | "cancel" | "destructive";
-  onPress?: () => void;
+  onPress?: () => unknown | Promise<unknown>;
+  loadingText?: string;
+  testID?: string;
 };
 
 export type AppAlertOptions = {
@@ -42,6 +45,8 @@ export function showAppAlert(
 
 export function AppAlertHost() {
   const [options, setOptions] = useState<AppAlertOptions | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadingText, setLoadingText] = useState("Please wait...");
 
   useEffect(() => {
     listener = setOptions;
@@ -50,11 +55,33 @@ export function AppAlertHost() {
     };
   }, []);
 
-  const close = () => setOptions(null);
+  useEffect(() => {
+    if (!options) {
+      setLoading(false);
+      setLoadingText("Please wait...");
+    }
+  }, [options]);
 
-  const handlePress = (button: AppAlertButton) => {
-    close();
-    button.onPress?.();
+  const close = () => {
+    if (loading) return;
+    setOptions(null);
+  };
+
+  const handlePress = async (button: AppAlertButton) => {
+    if (loading) return;
+    if (button.loadingText) {
+      setLoadingText(button.loadingText);
+      setLoading(true);
+      try {
+        await button.onPress?.();
+      } finally {
+        setLoading(false);
+        setOptions(null);
+      }
+      return;
+    }
+    setOptions(null);
+    await button.onPress?.();
   };
 
   const buttons = options?.buttons ?? [];
@@ -71,39 +98,50 @@ export function AppAlertHost() {
       <Pressable style={styles.overlay} onPress={close}>
         <View style={styles.card} onStartShouldSetResponder={() => true}>
           <Text style={styles.title}>{options?.title}</Text>
-          {options?.message ? (
+          {options?.message && !loading ? (
             <Text style={styles.message}>{options.message}</Text>
           ) : null}
 
-          <View style={styles.buttons}>
-            {buttons.map((button, index) => {
-              const isDestructive = button.style === "destructive";
-              const isCancel = button.style === "cancel";
-              return (
-                <Pressable
-                  key={`${button.text}-${index}`}
-                  onPress={() => handlePress(button)}
-                  style={({ pressed }) => [
-                    styles.button,
-                    isDestructive && styles.buttonDestructive,
-                    isCancel && styles.buttonCancel,
-                    !isDestructive && !isCancel && styles.buttonDefault,
-                    { opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.buttonText,
-                      isDestructive && styles.buttonTextDestructive,
-                      isCancel && styles.buttonTextCancel,
+          {loading ? (
+            <View style={styles.loading} testID="app-alert-loading">
+              <ActivityIndicator size="small" color="#fff" />
+              <Text style={styles.loadingText}>{loadingText}</Text>
+            </View>
+          ) : (
+            <View style={styles.buttons}>
+              {buttons.map((button, index) => {
+                const isDestructive = button.style === "destructive";
+                const isCancel = button.style === "cancel";
+                return (
+                  <Pressable
+                    key={`${button.text}-${index}`}
+                    testID={button.testID}
+                    disabled={loading}
+                    onPress={() => {
+                      void handlePress(button);
+                    }}
+                    style={({ pressed }) => [
+                      styles.button,
+                      isDestructive && styles.buttonDestructive,
+                      isCancel && styles.buttonCancel,
+                      !isDestructive && !isCancel && styles.buttonDefault,
+                      { opacity: pressed ? 0.85 : 1 },
                     ]}
                   >
-                    {button.text}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                    <Text
+                      style={[
+                        styles.buttonText,
+                        isDestructive && styles.buttonTextDestructive,
+                        isCancel && styles.buttonTextCancel,
+                      ]}
+                    >
+                      {button.text}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
         </View>
       </Pressable>
     </Modal>
@@ -174,5 +212,19 @@ const styles = StyleSheet.create({
   },
   buttonTextDestructive: {
     color: "#ef4444",
+  },
+  loading: {
+    marginTop: s(8, 6),
+    minHeight: s(48, 44),
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: s(8, 6),
+  },
+  loadingText: {
+    fontSize: s(14, 13),
+    fontFamily: "Poppins_600SemiBold",
+    color: "#fff",
+    textAlign: "center",
   },
 });

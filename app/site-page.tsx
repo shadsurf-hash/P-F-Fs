@@ -81,6 +81,8 @@ export default function SitePageScreen() {
   const params = useLocalSearchParams<{ path?: string }>();
   const path = typeof params.path === "string" ? params.path : "/privacy-policy";
   const blocks = useMemo(() => blocksFromHtml(sitePages[path] ?? ""), [path]);
+  const title = blocks.find((block) => block.kind === "h1")?.text ?? "Lava Lamp Love";
+  const bodyBlocks = blocks.filter((block) => block.kind !== "h1");
 
   const openHref = (href: string) => {
     if (href.startsWith("mailto:") || href.startsWith("http")) {
@@ -91,14 +93,22 @@ export default function SitePageScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: Math.max(insets.top, 59) }]}>
-      <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-        <Ionicons name="chevron-back" size={28} color="#fff" />
-      </Pressable>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}>
-        {blocks.length === 0 ? <Text style={styles.p}>This page is not available.</Text> : null}
-        {blocks.map((block, index) => {
-          if (block.kind === "h1") return <Text key={index} style={styles.h1}>{block.text}</Text>;
+    <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <Pressable testID="site-page-back" onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Ionicons name="chevron-back" size={22} color="#fff" />
+        </Pressable>
+        <Text style={styles.headerTitle} numberOfLines={1}>{title}</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 48 }]}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
+      >
+        {bodyBlocks.length === 0 ? <Text style={styles.p}>This page is not available.</Text> : null}
+        {bodyBlocks.map((block, index) => {
           if (block.kind === "h2") return <Text key={index} style={styles.h2}>{block.text}</Text>;
           if (block.kind === "h3") return <Text key={index} style={styles.h3}>{block.text}</Text>;
           if (block.kind === "li") return <RichText key={index} text={`•  ${block.text}`} style={styles.li} />;
@@ -117,9 +127,30 @@ export default function SitePageScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.dark.background },
-  backBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginLeft: 8 },
-  h1: { color: Colors.dark.purpleLight, fontFamily: "Poppins_800ExtraBold", fontSize: 28, marginBottom: 8 },
+  container: { flex: 1, backgroundColor: Colors.dark.background, overflow: "hidden" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    backgroundColor: Colors.dark.background,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.dark.border,
+    zIndex: 10,
+    elevation: 10,
+  },
+  backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  headerTitle: {
+    flex: 1,
+    textAlign: "center",
+    color: "#fff",
+    fontFamily: "Poppins_700Bold",
+    fontSize: 18,
+  },
+  headerSpacer: { width: 32 },
+  scroll: { flex: 1, backgroundColor: Colors.dark.background, overflow: "hidden" },
+  content: { paddingHorizontal: 20, paddingTop: 16 },
   h2: { color: "#a78bfa", fontFamily: "Poppins_700Bold", fontSize: 20, marginTop: 24, marginBottom: 8 },
   h3: { color: Colors.dark.purpleLight, fontFamily: "Poppins_600SemiBold", fontSize: 16, marginTop: 14, marginBottom: 4 },
   p: { color: "#c4b5d0", fontFamily: "Poppins_400Regular", fontSize: 15, lineHeight: 24, marginBottom: 12 },

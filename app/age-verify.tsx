@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -6,7 +6,9 @@ import {
   Pressable,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
@@ -16,52 +18,102 @@ import Colors from "@/constants/colors";
 import { useAuth } from "@/contexts/AuthContext";
 import { showAppAlert } from "@/components/AppAlert";
 
+const PICKER_ITEM_HEIGHT = 36;
+const PICKER_VISIBLE_ROWS = 5;
+const TYPICAL_ADULT_AGE = 25;
+const PICKER_FADE = "#1a0a2e";
+
 function PickerColumn({
   items,
   selected,
   onSelect,
   label,
+  initialItem,
+  testID,
 }: {
   items: string[];
   selected: string;
   onSelect: (val: string) => void;
   label: string;
+  initialItem?: string;
+  testID: string;
 }) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const didInitialScroll = useRef(false);
+
+  const scrollToItem = (item: string) => {
+    const index = items.indexOf(item);
+    if (index < 0) return;
+    const offset = Math.max(0, index * PICKER_ITEM_HEIGHT - PICKER_ITEM_HEIGHT);
+    scrollRef.current?.scrollTo({ y: offset, animated: false });
+  };
+
+  const revealScrollCue = () => {
+    scrollRef.current?.flashScrollIndicators();
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(revealScrollCue, 350);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <View style={styles.dateColumn}>
       <Text style={styles.dateColumnLabel}>{label}</Text>
-      <ScrollView
-        style={styles.scrollPicker}
-        showsVerticalScrollIndicator={false}
-        nestedScrollEnabled
-      >
-        {items.map((item) => (
-          <Pressable
-            key={item}
-            onPress={() => onSelect(item)}
-            style={[
-              styles.pickerItem,
-              selected === item && styles.pickerItemActive,
-            ]}
-          >
-            <Text
+      <View style={styles.scrollPicker} testID={testID}>
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator
+          indicatorStyle="white"
+          persistentScrollbar
+          nestedScrollEnabled
+          onContentSizeChange={() => {
+            if (didInitialScroll.current) return;
+            const target = selected || initialItem;
+            if (target) scrollToItem(target);
+            didInitialScroll.current = true;
+            revealScrollCue();
+          }}
+        >
+          {items.map((item) => (
+            <Pressable
+              key={item}
+              testID={`${testID}-${item}`}
+              onPress={() => onSelect(item)}
               style={[
-                styles.pickerText,
-                selected === item && styles.pickerTextActive,
+                styles.pickerItem,
+                selected === item && styles.pickerItemActive,
               ]}
             >
-              {item}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+              <Text
+                style={[
+                  styles.pickerText,
+                  selected === item && styles.pickerTextActive,
+                ]}
+              >
+                {item}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <LinearGradient
+          pointerEvents="none"
+          colors={[PICKER_FADE, "transparent"]}
+          style={styles.pickerFadeTop}
+        />
+        <LinearGradient
+          pointerEvents="none"
+          colors={["transparent", PICKER_FADE]}
+          style={styles.pickerFadeBottom}
+        />
+      </View>
     </View>
   );
 }
 
 export default function AgeVerifyScreen() {
   const insets = useSafeAreaInsets();
-  const { verifyAge } = useAuth();
+  const { verifyAge, logout } = useAuth();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -78,14 +130,18 @@ export default function AgeVerifyScreen() {
     return Array.from({ length: 31 }, (_, i) => String(i + 1));
   }, []);
 
+  const currentYear = new Date().getFullYear();
+  const typicalAdultYear = String(currentYear - TYPICAL_ADULT_AGE);
+
   const years = useMemo(() => {
-    const currentYear = new Date().getFullYear();
     const result: string[] = [];
     for (let y = currentYear; y >= 1930; y--) {
       result.push(String(y));
     }
     return result;
-  }, []);
+  }, [currentYear]);
+
+  const canSubmit = Boolean(selectedDay && selectedMonth && selectedYear);
 
   const handleVerify = async () => {
     if (!selectedDay || !selectedMonth || !selectedYear) {
@@ -138,7 +194,9 @@ export default function AgeVerifyScreen() {
       <StatusBar style="light" />
 
       <Pressable
-        onPress={() => router.back()}
+        onPress={() => {
+          logout().finally(() => router.replace("/"));
+        }}
         style={[styles.backButton, { top: topPad + 8 }]}
       >
         <Ionicons name="chevron-back" size={24} color={Colors.dark.textSecondary} />
@@ -167,6 +225,7 @@ export default function AgeVerifyScreen() {
 
         <View style={styles.dateSection}>
           <Text style={styles.dateLabel}>Date of Birth</Text>
+          <Text style={styles.dateHint}>Scroll each column to choose day, month, and year.</Text>
 
           <View style={styles.dateRow}>
             <PickerColumn
@@ -174,44 +233,58 @@ export default function AgeVerifyScreen() {
               selected={selectedDay}
               onSelect={setSelectedDay}
               label="Day"
+              testID="age-day-picker"
             />
             <PickerColumn
               items={months}
               selected={selectedMonth}
               onSelect={setSelectedMonth}
               label="Month"
+              testID="age-month-picker"
             />
             <PickerColumn
               items={years}
               selected={selectedYear}
               onSelect={setSelectedYear}
               label="Year"
+              initialItem={typicalAdultYear}
+              testID="age-year-picker"
             />
           </View>
         </View>
 
-        {selectedDay && selectedMonth && selectedYear ? (
-          <View style={styles.selectedDate}>
-            <Ionicons name="calendar" size={16} color={Colors.dark.purpleLight} />
-            <Text style={styles.selectedDateText}>
-              {selectedDay} {selectedMonth} {selectedYear}
-            </Text>
-          </View>
-        ) : null}
+        <View style={styles.selectedDate} testID="age-selected-date">
+          <Ionicons name="calendar-outline" size={16} color={Colors.dark.textSecondary} />
+          <Text style={styles.selectedDateText}>
+            {canSubmit
+              ? `${selectedDay} ${selectedMonth} ${selectedYear}`
+              : "No date selected yet"}
+          </Text>
+        </View>
 
         <Pressable
+          testID="age-verify-submit"
           onPress={handleVerify}
           style={({ pressed }) => [
             styles.verifyButton,
-            {
-              opacity: selectedDay && selectedMonth && selectedYear ? (pressed ? 0.85 : 1) : 0.4,
-            },
+            !canSubmit && styles.verifyButtonDisabled,
+            canSubmit && pressed ? { opacity: 0.85 } : null,
           ]}
-          disabled={!selectedDay || !selectedMonth || !selectedYear}
+          disabled={!canSubmit}
         >
-          <Ionicons name="checkmark-circle" size={20} color="#fff" />
-          <Text style={styles.verifyButtonText}>Verify & Continue</Text>
+          <Ionicons
+            name="checkmark-circle"
+            size={20}
+            color={canSubmit ? "#fff" : "rgba(255,255,255,0.88)"}
+          />
+          <Text style={[styles.verifyButtonText, !canSubmit && styles.verifyButtonTextDisabled]}>
+            Verify & Continue
+          </Text>
         </Pressable>
+
+        {!canSubmit ? (
+          <Text style={styles.submitHint}>Choose day, month, and year to enable Verify & Continue.</Text>
+        ) : null}
 
         <Text style={styles.legalText}>
           By verifying your age, you confirm that you are legally allowed to use dating and social services in your jurisdiction. Your date of birth is not stored - only the verification status is saved locally.
@@ -277,6 +350,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Poppins_600SemiBold",
     color: "#fff",
+    marginBottom: 4,
+  },
+  dateHint: {
+    fontSize: 12,
+    fontFamily: "Poppins_400Regular",
+    color: Colors.dark.textSecondary,
     marginBottom: 12,
   },
   dateRow: {
@@ -294,20 +373,34 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   scrollPicker: {
-    height: 160,
+    height: PICKER_ITEM_HEIGHT * PICKER_VISIBLE_ROWS,
     borderRadius: 12,
-    backgroundColor: Colors.dark.card,
+    backgroundColor: Colors.dark.surface,
     borderWidth: 1,
-    borderColor: Colors.dark.border,
-    padding: 4,
+    borderColor: "rgba(255, 255, 255, 0.16)",
+    overflow: "hidden",
+  },
+  pickerFadeTop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 28,
+  },
+  pickerFadeBottom: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 28,
   },
   pickerItem: {
-    paddingVertical: 8,
-    borderRadius: 8,
+    height: PICKER_ITEM_HEIGHT,
     alignItems: "center",
+    justifyContent: "center",
   },
   pickerItemActive: {
-    backgroundColor: "rgba(192, 132, 252, 0.15)",
+    backgroundColor: "rgba(192, 132, 252, 0.18)",
   },
   pickerText: {
     fontSize: 14,
@@ -323,17 +416,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 10,
-    backgroundColor: Colors.dark.surfaceElevated,
-    borderRadius: 12,
+    paddingVertical: 8,
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "rgba(192, 132, 252, 0.2)",
   },
   selectedDateText: {
-    fontSize: 16,
-    fontFamily: "Poppins_600SemiBold",
-    color: "#fff",
+    fontSize: 14,
+    fontFamily: "Poppins_500Medium",
+    color: Colors.dark.textSecondary,
   },
   verifyButton: {
     flexDirection: "row",
@@ -343,12 +432,27 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark.magenta,
     paddingVertical: 16,
     borderRadius: 14,
-    marginBottom: 16,
+    marginBottom: 10,
+  },
+  verifyButtonDisabled: {
+    backgroundColor: "#4a2d6b",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.28)",
   },
   verifyButtonText: {
     fontSize: 16,
     fontFamily: "Poppins_700Bold",
     color: "#fff",
+  },
+  verifyButtonTextDisabled: {
+    color: "rgba(255, 255, 255, 0.9)",
+  },
+  submitHint: {
+    fontSize: 12,
+    fontFamily: "Poppins_400Regular",
+    color: Colors.dark.textSecondary,
+    textAlign: "center",
+    marginBottom: 16,
   },
   legalText: {
     fontSize: 11,

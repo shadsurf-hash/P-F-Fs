@@ -18,6 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { APP_NAME } from "@/constants/brand";
+import { apiJson } from "@/lib/api";
 import { openWebPath } from "@/lib/links";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -72,17 +73,24 @@ function SignalPreview({
 }
 
 const LANDING_LAMPS = [
-  { name: "Ember Glow", price: "$42.99", color: "#ff4500", style: "RETRO" as const, image: require("@/assets/images/lamp-ember-glow.png"), desc: "Classic red-orange lava with warm tones" },
-  { name: "Violet Storm", price: "$49.99", color: "#7b68ee", style: "MODERN" as const, image: require("@/assets/images/lamp-violet-storm.png"), desc: "Cool blue-violet tones with cyan liquid" },
-  { name: "Neon Pulse", price: "$54.99", color: "#ff1493", style: "MODERN" as const, image: require("@/assets/images/lamp-neon-pulse.png"), desc: "Hot pink with electric magenta flow" },
+  { name: "Ember Glow", price: "$73.62", imageKey: "ember", color: "#ff4500", style: "RETRO" as const, image: require("@/assets/images/lamp-ember-glow.png"), desc: "Classic red-orange lava with warm tones" },
+  { name: "Violet Storm", price: "$66.55", imageKey: "violet", color: "#7b68ee", style: "MODERN" as const, image: require("@/assets/images/lamp-violet-storm.png"), desc: "Cool blue-violet tones with cyan liquid" },
+  { name: "Neon Pulse", price: "$35.24", imageKey: "neon", color: "#ff1493", style: "MODERN" as const, image: require("@/assets/images/lamp-neon-pulse.png"), desc: "Hot pink with electric magenta flow" },
 ];
 
 export default function LandingScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const headerPadTop = topPad + 8;
+  const headerPadLeft = Math.max(insets.left, 16);
+  const headerPadRight = Math.max(insets.right, 16);
+  const menuPanelTop = headerPadTop + 44 + 8;
+  const [stickyBtnHeight, setStickyBtnHeight] = useState(s(18, 16) + s(16, 14) * 2 + 12);
+  const stickyClearance = bottomPad + 12 + stickyBtnHeight + 20;
   const shopSectionY = useRef(0);
   const [previewLamp, setPreviewLamp] = React.useState<typeof LANDING_LAMPS[0] | null>(null);
+  const [landingLamps, setLandingLamps] = useState(LANDING_LAMPS);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCount, setActiveCount] = useState(Math.floor(Math.random() * 23) + 8);
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -95,6 +103,16 @@ export default function LandingScreen() {
       });
     }, 4000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    apiJson<{ products: { imageKey: string; price?: string }[] }>("/shop/products")
+      .then((data) => {
+        const prices = new Map((data.products ?? []).filter((product) => product.price).map((product) => [product.imageKey, product.price as string]));
+        if (!prices.size) return;
+        setLandingLamps((current) => current.map((lamp) => ({ ...lamp, price: prices.get(lamp.imageKey) || lamp.price })));
+      })
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -146,16 +164,17 @@ export default function LandingScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: topPad + 16, paddingBottom: bottomPad + 80 },
-        ]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.header}>
+      <View style={{ flex: 1, marginBottom: stickyClearance }}>
+        <View
+          style={[
+            styles.header,
+            {
+              paddingTop: headerPadTop,
+              paddingLeft: headerPadLeft,
+              paddingRight: headerPadRight,
+            },
+          ]}
+        >
           <View style={styles.logoRow}>
             <View style={styles.trafficDots}>
               <View style={[styles.tDot, { backgroundColor: "#ef4444" }]} />
@@ -168,17 +187,30 @@ export default function LandingScreen() {
             <Pressable
               style={styles.menuButton}
               onPress={toggleMenu}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={menuOpen ? "Close menu" : "Open menu"}
+              accessibilityState={{ expanded: menuOpen }}
               testID="landing-menu-button"
             >
               <Ionicons
                 name={menuOpen ? "close" : "menu"}
-                size={s(18, 14)}
-                color={Colors.dark.textSecondary}
+                size={24}
+                color={Colors.dark.text}
               />
             </Pressable>
           </View>
         </View>
 
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingTop: 8, paddingBottom: 24 },
+          ]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
         <Pressable
           style={({ pressed }) => [styles.startFlirtingBtn, { opacity: pressed ? 0.85 : 1 }]}
           onPress={() => router.push("/login")}
@@ -205,10 +237,13 @@ export default function LandingScreen() {
             styles.browseButton,
             { opacity: pressed ? 0.8 : 1 },
           ]}
+          accessibilityRole="button"
+          accessibilityLabel="Browse Shop"
+          testID="landing-browse-shop"
         >
           <Ionicons name="grid" size={s(14, 11)} color={Colors.dark.textSecondary} />
           <Text style={styles.browseText}>Browse Shop</Text>
-          <Ionicons name="chevron-down" size={s(12, 9)} color={Colors.dark.textMuted} />
+          <Ionicons name="chevron-forward" size={s(12, 9)} color={Colors.dark.textMuted} />
         </Pressable>
 
         <View style={styles.titleSection}>
@@ -239,47 +274,47 @@ export default function LandingScreen() {
             <SignalPreview
               color="#84cc16"
               label="⚡ GO"
-              iconElement={<Ionicons name="flash" size={s(18, 15)} color="#84cc16" />}
+              iconElement={<Ionicons name="flash" size={22} color="#84cc16" />}
             />
             <SignalPreview
               color="#facc15"
               label="❓ MAYBE"
-              iconElement={<Ionicons name="help-circle" size={s(18, 15)} color="#facc15" />}
+              iconElement={<Ionicons name="help-circle" size={22} color="#facc15" />}
             />
             <SignalPreview
               color="#ef4444"
               label="✋ STOP"
-              iconElement={<Ionicons name="hand-left" size={s(18, 15)} color="#ef4444" />}
+              iconElement={<Ionicons name="hand-left" size={22} color="#ef4444" />}
             />
             <SignalPreview
               color="#a855f7"
               label="💜 FLIRT"
-              iconElement={<Ionicons name="heart" size={s(18, 15)} color="#a855f7" />}
+              iconElement={<Ionicons name="heart" size={22} color="#a855f7" />}
             />
             <SignalPreview
               color="#ff6b35"
               label="🔥 LAVA"
-              iconElement={<Ionicons name="flame" size={s(18, 15)} color="#ff6b35" />}
+              iconElement={<Ionicons name="flame" size={22} color="#ff6b35" />}
             />
             <SignalPreview
               color="#f472b6"
               label="😉 WINK"
-              iconElement={<Ionicons name="eye" size={s(18, 15)} color="#f472b6" />}
+              iconElement={<Ionicons name="eye" size={22} color="#f472b6" />}
             />
             <SignalPreview
               color="#fb923c"
               label="⚡ FLASH"
-              iconElement={<Ionicons name="flash" size={s(18, 15)} color="#fb923c" />}
+              iconElement={<Ionicons name="flash" size={22} color="#fb923c" />}
             />
             <SignalPreview
               color="#ff8c00"
               label="🎉 PARTY"
-              iconElement={<Ionicons name="people" size={s(18, 15)} color="#ff8c00" />}
+              iconElement={<Ionicons name="people" size={22} color="#ff8c00" />}
             />
             <SignalPreview
               color="#22d3ee"
               label="📍 FIND"
-              iconElement={<Ionicons name="location" size={s(18, 15)} color="#22d3ee" />}
+              iconElement={<Ionicons name="location" size={22} color="#22d3ee" />}
             />
           </View>
         </View>
@@ -446,7 +481,7 @@ export default function LandingScreen() {
             <Text style={styles.staySafeTitle}>Stay Safe</Text>
           </View>
           <Text style={styles.staySafeBody}>
-            Only signal people you can see. Use in social settings — cafes, events, festivals.
+            Use the lamp in social settings — cafes, events, festivals. If a signal feels unwelcome, stop and move on.
           </Text>
         </View>
 
@@ -458,16 +493,12 @@ export default function LandingScreen() {
             <Text style={styles.sectionTitle}>
               Shop <Text style={{ color: Colors.dark.magenta }}>Real Lava Lamps</Text>
             </Text>
-            <View style={styles.premiumBadgeGlow}>
-              <Ionicons name="lock-closed" size={s(10, 8)} color="#facc15" />
-              <Text style={styles.sosBadgeText}>Premium</Text>
-            </View>
           </View>
           <Text style={styles.sectionSubtitle}>
             Bring the glow home. Tap any lamp to preview.
           </Text>
           <View style={styles.shopCards}>
-            {LANDING_LAMPS.map((lamp) => (
+            {landingLamps.map((lamp) => (
               <Pressable
                 key={lamp.name}
                 onPress={() => handleLampTap(lamp)}
@@ -533,10 +564,15 @@ export default function LandingScreen() {
           </View>
           <Text style={styles.footerCopyright}>{"\u00A9"} 2026 Lava Lamp Love. All rights reserved.</Text>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <Pressable
         onPress={() => router.push("/login")}
+        onLayout={(e) => {
+          const nextHeight = e.nativeEvent.layout.height;
+          setStickyBtnHeight((prev) => (Math.abs(prev - nextHeight) < 0.5 ? prev : nextHeight));
+        }}
         style={({ pressed }) => [
           styles.fixedBottomBtn,
           { bottom: bottomPad + 12, opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
@@ -548,18 +584,18 @@ export default function LandingScreen() {
 
       {menuOpen ? (
         <Pressable style={styles.headerPanelOverlay} onPress={closeMenu}>
-          <View style={[styles.headerPanel, { top: topPad + 52 }]}>
+          <View style={[styles.headerPanel, { top: menuPanelTop, right: headerPadRight }]}>
             <View style={styles.headerPanelBody}>
-              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/login")}>
-                <Ionicons name="flame" size={s(16, 14)} color={Colors.dark.purpleLight} />
+              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/login")} testID="landing-menu-start-flirting">
+                <Ionicons name="flame" size={18} color={Colors.dark.purpleLight} />
                 <Text style={styles.headerMenuText}>Start Flirting</Text>
               </Pressable>
-              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/how-it-works")}>
-                <Ionicons name="help-circle-outline" size={s(16, 14)} color={Colors.dark.textSecondary} />
+              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/how-it-works")} testID="landing-menu-how-it-works">
+                <Ionicons name="help-circle-outline" size={18} color={Colors.dark.textSecondary} />
                 <Text style={styles.headerMenuText}>How it works</Text>
               </Pressable>
-              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/shop")}>
-                <Ionicons name="grid-outline" size={s(16, 14)} color={Colors.dark.textSecondary} />
+              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/shop")} testID="landing-menu-browse-shop">
+                <Ionicons name="grid-outline" size={18} color={Colors.dark.textSecondary} />
                 <Text style={styles.headerMenuText}>Browse Shop</Text>
               </Pressable>
             </View>
@@ -632,25 +668,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: s(14, 8),
+    paddingBottom: 8,
+    backgroundColor: Colors.dark.background,
+    zIndex: 30,
   },
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: s(7, 5),
+    gap: 8,
+    flexShrink: 1,
   },
   trafficDots: {
     flexDirection: "row",
     alignItems: "center",
-    gap: s(3, 2),
+    gap: 4,
   },
   tDot: {
-    width: s(9, 7),
-    height: s(9, 7),
-    borderRadius: s(5, 4),
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   logoText: {
-    fontSize: s(15, 13),
+    fontSize: 18,
     fontFamily: "Poppins_800ExtraBold",
     color: "#fff",
     letterSpacing: 0.3,
@@ -664,8 +703,8 @@ const styles = StyleSheet.create({
     gap: s(8, 6),
   },
   menuButton: {
-    width: s(30, 26),
-    height: s(30, 26),
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -675,9 +714,8 @@ const styles = StyleSheet.create({
   },
   headerPanel: {
     position: "absolute",
-    right: s(20, 16),
-    minWidth: 190,
-    maxWidth: 260,
+    minWidth: 210,
+    maxWidth: 280,
     backgroundColor: Colors.dark.surfaceElevated,
     borderRadius: 14,
     borderWidth: 1,
@@ -685,18 +723,19 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   headerPanelBody: {
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   headerMenuItem: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    minHeight: 44,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 10,
   },
   headerMenuText: {
     flex: 1,
-    fontSize: s(13, 12),
+    fontSize: 15,
     fontFamily: "Poppins_500Medium",
     color: "#fff",
   },
@@ -826,22 +865,24 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   signalPreviewWrap: {
-    width: "20%",
+    width: "33.33%",
     alignItems: "center",
-    gap: s(4, 3),
-    marginBottom: s(8, 5),
+    gap: 8,
+    marginBottom: 16,
+    paddingHorizontal: 4,
   },
   signalPreviewIcon: {
-    width: s(44, 38),
-    height: s(44, 38),
-    borderRadius: s(22, 19),
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
   },
   signalPreviewLabel: {
     width: "100%",
-    fontSize: s(10, 9),
+    fontSize: 12,
+    lineHeight: 16,
     fontFamily: "Poppins_700Bold",
     letterSpacing: 0.3,
     textAlign: "center",

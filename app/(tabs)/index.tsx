@@ -6,7 +6,6 @@ import {
   Pressable,
   Platform,
   ScrollView,
-  Dimensions,
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -33,10 +32,9 @@ import { useSubscription } from "@/lib/revenuecat";
 import { openWebPath } from "@/lib/links";
 import { showAppAlert } from "@/components/AppAlert";
 
-const SCREEN_H = Dimensions.get("window").height;
 const isNative = Platform.OS !== "web";
 
-function FloatingSignal({ icon, color, delay, x, y }: { icon: string; color: string; delay: number; x: number; y: number }) {
+function FloatingSignal({ icon, color, delay }: { icon: string; color: string; delay: number }) {
   const float = useSharedValue(0);
   useEffect(() => {
     float.value = withDelay(delay, withRepeat(
@@ -47,17 +45,16 @@ function FloatingSignal({ icon, color, delay, x, y }: { icon: string; color: str
     ));
   }, []);
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(float.value, [0, 1], [0, -12]) }],
-    opacity: interpolate(float.value, [0, 0.5, 1], [0.5, 0.9, 0.5]),
+    opacity: interpolate(float.value, [0, 0.5, 1], [0.7, 1, 0.7]),
   }));
   return (
-    <Animated.View style={[{ position: "absolute", left: x, top: y }, style]}>
+    <Animated.View style={[styles.partyPreviewIcon, style]}>
       <Ionicons name={icon as any} size={24} color={color} />
     </Animated.View>
   );
 }
 
-function GlowDot({ color, delay, x, y }: { color: string; delay: number; x: number; y: number }) {
+function GlowDot({ color, delay }: { color: string; delay: number }) {
   const pulse = useSharedValue(0);
   useEffect(() => {
     pulse.value = withDelay(delay, withRepeat(
@@ -68,15 +65,11 @@ function GlowDot({ color, delay, x, y }: { color: string; delay: number; x: numb
     ));
   }, []);
   const style = useAnimatedStyle(() => ({
-    opacity: interpolate(pulse.value, [0, 1], [0.2, 0.8]),
-    transform: [{ scale: interpolate(pulse.value, [0, 1], [0.8, 1.3]) }],
+    opacity: interpolate(pulse.value, [0, 1], [0.45, 1]),
+    transform: [{ scale: interpolate(pulse.value, [0, 1], [0.9, 1.15]) }],
   }));
   return (
-    <Animated.View style={[{
-      position: "absolute", left: x, top: y,
-      width: 8, height: 8, borderRadius: 4,
-      backgroundColor: color,
-    }, style]} />
+    <Animated.View style={[styles.findPreviewDot, { backgroundColor: color }, style]} />
   );
 }
 
@@ -86,20 +79,24 @@ function openLink(path: string) {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { logout, isVerified } = useAuth();
+  const { logout, isVerified, username } = useAuth();
   const { isVerifiedPurchased, isSubscribed, restore } = useSubscription();
   const { hasAccess, setShowPremiumGate, setPremiumGateFeature, setShowVerifiedGate } = useFindPass();
   const userIsVerified = isVerified || isVerifiedPurchased;
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height: windowHeight } = useWindowDimensions();
   const stepDotSize = Math.round(32 * Math.max(fontScale, 1));
-
-  const heroHeight = SCREEN_H - (Platform.OS === "web" ? 67 : 50);
+  const heroLampHeight = Math.round(Math.min(268, Math.max(210, windowHeight * 0.28)));
 
   const handleStartFlirting = () => {
     if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     router.push("/signal-mode");
+  };
+
+  const handleHomeSignal = (signal: "flirt" | "go" | "maybe") => {
+    if (isNative) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    router.push({ pathname: "/signal-mode", params: { signal } });
   };
 
   const handleFindNearby = () => {
@@ -153,9 +150,9 @@ export default function HomeScreen() {
         bounces={true}
       >
         {/* ========== SECTION 1: HERO ========== */}
-        <View style={[styles.heroSection, { minHeight: heroHeight, paddingTop: topPad + 20 }]}>
+        <View style={[styles.heroSection, { paddingTop: topPad + 12 }]}>
           <View style={styles.heroLampWrap}>
-            <LavaLamp availableHeight={Math.min(heroHeight * 0.45, 340)} />
+            <LavaLamp availableHeight={heroLampHeight} />
           </View>
 
           <View style={styles.heroContent}>
@@ -186,24 +183,42 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>Send a Signal</Text>
 
           <View style={styles.signalIconRow}>
-            <View style={styles.signalIconItem}>
+            <Pressable
+              testID="home-signal-flirt"
+              accessibilityRole="button"
+              accessibilityLabel="Send a FLIRT signal"
+              onPress={() => handleHomeSignal("flirt")}
+              style={({ pressed }) => [styles.signalIconItem, { opacity: pressed ? 0.7 : 1 }]}
+            >
               <View style={[styles.signalIconCircle, { backgroundColor: "rgba(168, 85, 247, 0.2)", borderColor: "rgba(168, 85, 247, 0.5)" }]}>
                 <Ionicons name="heart" size={28} color="#a855f7" />
               </View>
               <Text style={[styles.signalIconLabel, { color: "#a855f7" }]}>FLIRT</Text>
-            </View>
-            <View style={styles.signalIconItem}>
+            </Pressable>
+            <Pressable
+              testID="home-signal-go"
+              accessibilityRole="button"
+              accessibilityLabel="Send a GO signal"
+              onPress={() => handleHomeSignal("go")}
+              style={({ pressed }) => [styles.signalIconItem, { opacity: pressed ? 0.7 : 1 }]}
+            >
               <View style={[styles.signalIconCircle, { backgroundColor: "rgba(132, 204, 22, 0.2)", borderColor: "rgba(132, 204, 22, 0.5)" }]}>
                 <Ionicons name="flash" size={28} color="#84cc16" />
               </View>
               <Text style={[styles.signalIconLabel, { color: "#84cc16" }]}>GO</Text>
-            </View>
-            <View style={styles.signalIconItem}>
+            </Pressable>
+            <Pressable
+              testID="home-signal-maybe"
+              accessibilityRole="button"
+              accessibilityLabel="Send a MAYBE signal"
+              onPress={() => handleHomeSignal("maybe")}
+              style={({ pressed }) => [styles.signalIconItem, { opacity: pressed ? 0.7 : 1 }]}
+            >
               <View style={[styles.signalIconCircle, { backgroundColor: "rgba(250, 204, 21, 0.2)", borderColor: "rgba(250, 204, 21, 0.5)" }]}>
                 <Ionicons name="help-circle" size={28} color="#facc15" />
               </View>
               <Text style={[styles.signalIconLabel, { color: "#facc15" }]}>MAYBE</Text>
-            </View>
+            </Pressable>
           </View>
 
           <Text style={styles.sectionDesc}>Tap to express your vibe. No words needed.</Text>
@@ -251,7 +266,7 @@ export default function HomeScreen() {
             <Text style={styles.sectionTitleInRow}>Find Nearby</Text>
           </View>
 
-          <View style={styles.findPreview}>
+          <View style={styles.findPreview} testID="find-preview">
             <View style={styles.blurredCards}>
               {[0, 1, 2].map((i) => (
                 <View key={i} style={[styles.blurCard, { left: i * 70, opacity: 0.6 - i * 0.15 }]}>
@@ -261,9 +276,11 @@ export default function HomeScreen() {
                 </View>
               ))}
             </View>
-            <GlowDot color="#a855f7" delay={0} x={30} y={20} />
-            <GlowDot color="#22d3ee" delay={500} x={150} y={40} />
-            <GlowDot color="#e040a0" delay={1000} x={90} y={60} />
+            <View style={styles.findPreviewDots} testID="find-preview-dots">
+              <GlowDot color="#a855f7" delay={0} />
+              <GlowDot color="#22d3ee" delay={500} />
+              <GlowDot color="#e040a0" delay={1000} />
+            </View>
           </View>
 
           <Text style={styles.findDesc}>See who's signalling around you</Text>
@@ -299,15 +316,12 @@ export default function HomeScreen() {
             <Text style={[styles.sectionTitleInRow, { color: "#ff8c00" }]}>LAVA Party Mode</Text>
           </View>
 
-          <View style={styles.partyPreview}>
-            <FloatingSignal icon="heart" color="#a855f7" delay={0} x={20} y={10} />
-            <FloatingSignal icon="flash" color="#84cc16" delay={300} x={120} y={25} />
-            <FloatingSignal icon="flame" color="#ff6b35" delay={600} x={70} y={5} />
-            <FloatingSignal icon="eye" color="#f472b6" delay={900} x={180} y={15} />
-            <FloatingSignal icon="heart" color="#e040a0" delay={200} x={230} y={30} />
-            <GlowDot color="#ff8c00" delay={0} x={50} y={50} />
-            <GlowDot color="#a855f7" delay={400} x={160} y={45} />
-            <GlowDot color="#22d3ee" delay={800} x={100} y={55} />
+          <View style={styles.partyPreview} testID="party-preview-icons">
+            <FloatingSignal icon="heart" color="#a855f7" delay={0} />
+            <FloatingSignal icon="flash" color="#84cc16" delay={300} />
+            <FloatingSignal icon="flame" color="#ff6b35" delay={600} />
+            <FloatingSignal icon="eye" color="#f472b6" delay={900} />
+            <FloatingSignal icon="heart" color="#e040a0" delay={200} />
           </View>
 
           <Text style={styles.partyDesc}>Join live signal spaces with people around you</Text>
@@ -351,7 +365,7 @@ export default function HomeScreen() {
               <View style={[styles.shopLampDot, { backgroundColor: "#00ced1" }]} />
               <View style={[styles.shopLampDot, { backgroundColor: "#e8a0bf" }]} />
             </View>
-            <View style={styles.shopTagRow}>
+            <View style={styles.shopTagRow} testID="shop-preview-chips">
               <View style={styles.shopTag}><Text style={styles.shopTagText}>RETRO</Text></View>
               <View style={[styles.shopTag, { backgroundColor: "rgba(0,188,212,0.15)" }]}><Text style={[styles.shopTagText, { color: "#00bcd4" }]}>MODERN</Text></View>
               <View style={[styles.shopTag, { backgroundColor: "rgba(255,193,7,0.15)" }]}><Text style={[styles.shopTagText, { color: "#ffc107" }]}>TOP RATED</Text></View>
@@ -399,7 +413,7 @@ export default function HomeScreen() {
 
           <View style={styles.verifiedPreview}>
             <View style={styles.verifiedBadgeRow}>
-              <Text style={styles.verifiedExampleName}>YourName</Text>
+              <Text style={styles.verifiedExampleName} testID="home-supporter-username">{username}</Text>
               <Ionicons name="checkmark-circle" size={16} color="#1d9bf0" />
             </View>
             <View style={styles.verifiedPerks}>
@@ -516,33 +530,61 @@ export default function HomeScreen() {
           <View style={styles.footerBottom}>
             <Pressable
               onPress={() => router.push("/(tabs)/shop")}
-              style={({ pressed }) => [styles.footerIconBtn, { opacity: pressed ? 0.6 : 1 }]}
+              style={({ pressed }) => [styles.footerAction, { opacity: pressed ? 0.6 : 1 }]}
               testID="button-shop"
+              accessibilityRole="button"
+              accessibilityLabel="Shop"
             >
-              <Ionicons name="cart-outline" size={18} color={Colors.dark.textMuted} />
+              <View style={styles.footerIconBtn}>
+                <Ionicons name="cart-outline" size={18} color={Colors.dark.textMuted} />
+              </View>
+              <Text style={styles.footerActionLabel}>Shop</Text>
             </Pressable>
             <Pressable
               onPress={() => router.push("/settings")}
-              style={({ pressed }) => [styles.footerIconBtn, { opacity: pressed ? 0.6 : 1 }]}
+              style={({ pressed }) => [styles.footerAction, { opacity: pressed ? 0.6 : 1 }]}
               testID="button-settings"
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
             >
-              <Ionicons name="settings-outline" size={18} color={Colors.dark.textMuted} />
+              <View style={styles.footerIconBtn}>
+                <Ionicons name="settings-outline" size={18} color={Colors.dark.textMuted} />
+              </View>
+              <Text style={styles.footerActionLabel}>Settings</Text>
             </Pressable>
             <Pressable
-              onPress={async () => {
-                await logout();
-                router.replace("/");
+              onPress={() => {
+                showAppAlert("Log out", "Are you sure you want to log out?", [
+                  { text: "Cancel", style: "cancel", testID: "logout-cancel" },
+                  {
+                    text: "Log out",
+                    style: "destructive",
+                    testID: "logout-confirm",
+                    loadingText: "Logging out...",
+                    onPress: async () => {
+                      await logout();
+                      if (router.canDismiss()) router.dismissTo("/login");
+                      else router.replace("/login");
+                    },
+                  },
+                ]);
               }}
-              style={({ pressed }) => [styles.footerIconBtn, { opacity: pressed ? 0.6 : 1 }]}
+              style={({ pressed }) => [styles.footerAction, { opacity: pressed ? 0.6 : 1 }]}
               testID="button-logout"
+              accessibilityRole="button"
+              accessibilityLabel="Log out"
             >
-              <Ionicons name="log-out-outline" size={18} color={Colors.dark.textMuted} />
+              <View style={styles.footerIconBtn}>
+                <Ionicons name="log-out-outline" size={18} color={Colors.dark.textMuted} />
+              </View>
+              <Text style={styles.footerActionLabel}>Log out</Text>
             </Pressable>
           </View>
 
           <Text style={styles.footerVersion}>{APP_NAME} v1.0.0</Text>
         </View>
       </ScrollView>
+      <View pointerEvents="none" style={[styles.topSafeArea, { height: topPad }]} />
     </View>
   );
 }
@@ -552,17 +594,26 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.dark.background,
   },
+  topSafeArea: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: Colors.dark.background,
+  },
 
   heroSection: {
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     paddingHorizontal: 24,
-    paddingBottom: 40,
+    paddingBottom: 20,
   },
   heroLampWrap: {
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 24,
+    marginBottom: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
     overflow: "hidden",
     borderRadius: 20,
   },
@@ -724,13 +775,28 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(34, 211, 238, 0.15)",
+    flexDirection: "row",
+    alignItems: "center",
   },
   blurredCards: {
     flexDirection: "row",
     position: "relative",
     height: "100%",
+    width: 200,
     paddingLeft: 20,
     paddingTop: 12,
+  },
+  findPreviewDots: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-evenly",
+    paddingHorizontal: 12,
+  },
+  findPreviewDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
   blurCard: {
     position: "absolute",
@@ -791,13 +857,24 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 140, 0, 0.04)",
   },
   partyPreview: {
-    height: 80,
+    minHeight: 72,
     backgroundColor: "rgba(255, 140, 0, 0.06)",
     borderRadius: 16,
     marginBottom: 16,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255, 140, 0, 0.15)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-evenly",
+    paddingHorizontal: 12,
+    paddingVertical: 16,
+  },
+  partyPreviewIcon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
   },
   partyDesc: {
     fontSize: 14,
@@ -834,12 +911,15 @@ const styles = StyleSheet.create({
   },
   shopTag: {
     backgroundColor: "rgba(255, 140, 0, 0.15)",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    minHeight: 28,
+    justifyContent: "center",
   },
   shopTagText: {
-    fontSize: 9,
+    fontSize: 12,
+    lineHeight: 16,
     fontFamily: "Poppins_700Bold",
     color: "#ff8c00",
     letterSpacing: 0.5,
@@ -1013,7 +1093,12 @@ const styles = StyleSheet.create({
   },
   footerBottom: {
     flexDirection: "row",
-    gap: 16,
+    gap: 20,
+  },
+  footerAction: {
+    alignItems: "center",
+    gap: 6,
+    minWidth: 64,
   },
   footerIconBtn: {
     width: 40,
@@ -1024,6 +1109,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.dark.border,
     alignItems: "center",
     justifyContent: "center",
+  },
+  footerActionLabel: {
+    fontSize: 11,
+    fontFamily: "Poppins_500Medium",
+    color: Colors.dark.textMuted,
   },
   footerVersion: {
     fontSize: 11,

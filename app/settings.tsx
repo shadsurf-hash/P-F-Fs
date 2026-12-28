@@ -93,7 +93,7 @@ export default function SettingsScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: topPad + 12 }]}>
+      <View style={[styles.header, { paddingTop: topPad + 8 }]}>
         <Pressable
           onPress={() => router.back()}
           style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.7 : 1 }]}
@@ -105,9 +105,11 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: bottomPad + 24 }}
+        style={styles.scroll}
+        contentContainerStyle={{ paddingTop: 12, paddingBottom: Math.max(bottomPad, 16) + 36 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
       >
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
@@ -246,15 +248,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.dark.background,
+    overflow: "hidden",
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingBottom: 12,
+    paddingBottom: 10,
+    backgroundColor: Colors.dark.background,
     borderBottomWidth: 1,
     borderBottomColor: Colors.dark.border,
+    zIndex: 10,
+    elevation: 10,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: Colors.dark.background,
+    overflow: "hidden",
   },
   backBtn: {
     width: 32,
@@ -271,8 +282,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    margin: 16,
-    padding: 16,
+    marginHorizontal: 16,
+    marginTop: 10,
+    marginBottom: 10,
+    padding: 12,
     backgroundColor: Colors.dark.surface,
     borderRadius: 16,
     borderWidth: 1,
@@ -318,8 +331,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     marginHorizontal: 16,
-    marginBottom: 8,
-    padding: 14,
+    marginBottom: 6,
+    padding: 12,
     backgroundColor: Colors.dark.magenta,
     borderRadius: 14,
   },
@@ -328,8 +341,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     marginHorizontal: 16,
-    marginBottom: 8,
-    padding: 14,
+    marginBottom: 6,
+    padding: 12,
     backgroundColor: "#1d9bf0",
     borderRadius: 14,
   },
@@ -351,8 +364,8 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 1,
     marginLeft: 20,
-    marginTop: 20,
-    marginBottom: 8,
+    marginTop: 12,
+    marginBottom: 6,
   },
   section: {
     marginHorizontal: 16,
@@ -366,7 +379,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 14,
+    paddingVertical: 11,
     paddingHorizontal: 14,
     borderBottomWidth: 1,
     borderBottomColor: Colors.dark.border,
@@ -401,7 +414,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Poppins_400Regular",
     color: Colors.dark.textMuted,
-    marginTop: 32,
+    marginTop: 20,
     opacity: 0.6,
   },
 });

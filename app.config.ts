@@ -18,8 +18,10 @@ const config: ExpoConfig = {
   icon: "./assets/images/icon.png",
   scheme: brand.APP_SLUG,
   userInterfaceStyle: "dark",
+  backgroundColor: "#1a0a2e",
   ios: {
     supportsTablet: false,
+    backgroundColor: "#1a0a2e",
     bundleIdentifier: brand.IOS_BUNDLE_ID,
     requireFullScreen: true,
     usesAppleSignIn: true,
@@ -74,6 +76,10 @@ const config: ExpoConfig = {
         resizeMode: "contain",
         backgroundColor: "#1a0a2e",
         imageWidth: 200,
+        dark: {
+          image: "./assets/images/splash-icon.png",
+          backgroundColor: "#1a0a2e",
+        },
       },
     ],
     "expo-status-bar",

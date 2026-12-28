@@ -256,12 +256,15 @@ export default function PremiumGateModal() {
 
           <Pressable
             onPress={handleClose}
-            style={styles.cancelBtn}
+            style={({ pressed }) => [styles.cancelBtn, { opacity: pressed ? 0.75 : 1 }]}
+            testID="premium-maybe-later"
+            accessibilityRole="button"
+            accessibilityLabel="Maybe Later"
           >
             <Text style={styles.cancelText}>Maybe Later</Text>
           </Pressable>
 
-          <Text style={styles.legalText}>
+          <Text style={styles.legalText} testID="premium-legal-text">
             Subscription renews automatically until you cancel. Price and period are shown above. Restore Purchases is available here. Terms and Privacy are in Settings.
           </Text>
         </ScrollView>
@@ -424,13 +427,16 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     alignItems: "center",
-    paddingVertical: s(8, 6),
-    marginBottom: s(6, 4),
+    justifyContent: "center",
+    paddingVertical: s(12, 10),
+    paddingHorizontal: s(16, 12),
+    marginBottom: s(8, 6),
+    minHeight: 44,
   },
   cancelText: {
-    fontSize: s(14, 12),
-    fontFamily: "Poppins_500Medium",
-    color: Colors.dark.textMuted,
+    fontSize: s(16, 15),
+    fontFamily: "Poppins_600SemiBold",
+    color: "#fff",
   },
   errorText: {
     fontSize: s(12, 10),
@@ -440,11 +446,10 @@ const styles = StyleSheet.create({
     marginBottom: s(10, 8),
   },
   legalText: {
-    fontSize: s(10, 8),
+    fontSize: 12,
     fontFamily: "Poppins_400Regular",
-    color: Colors.dark.textMuted,
+    color: "rgba(255,255,255,0.82)",
     textAlign: "center",
-    lineHeight: s(14, 12),
-    opacity: 0.7,
+    lineHeight: 18,
   },
 });

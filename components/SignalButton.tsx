@@ -72,7 +72,7 @@ const SIGNAL_CONFIGS: Record<SignalType, SignalConfig> = {
     iconName: "eye",
   },
   fc: {
-    label: "Fs",
+    label: "FLASH",
     color: "#fb923c",
     borderColor: "rgba(251, 146, 60, 0.6)",
     bgColor: "rgba(251, 146, 60, 0.2)",
@@ -135,7 +135,7 @@ export default function SignalButton({ type, size, compact, onPress: customOnPre
       return;
     }
     if (type === "fc") {
-      router.push("/(tabs)/chat");
+      router.push("/flash");
     } else if (type === "find") {
       if (hasAccess) {
         router.push("/find");
@@ -187,6 +187,8 @@ export default function SignalButton({ type, size, compact, onPress: customOnPre
         },
       ]}
       testID={`signal-${type}`}
+      accessibilityRole="button"
+      accessibilityLabel={type === "fc" ? "FLASHsignal" : config.label}
     >
       <View style={{ alignItems: "center", justifyContent: "center", height: iconSize + 2 }}>
         <Ionicons name={config.iconName as any} size={iconSize} color={active ? "#fff" : config.color} />
@@ -195,7 +197,7 @@ export default function SignalButton({ type, size, compact, onPress: customOnPre
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
-        style={{ fontSize, fontFamily: "Poppins_700Bold", letterSpacing: 0.3, color: active ? "#fff" : config.color, maxWidth: btnSize - 6, textAlign: "center" as const }}
+        style={{ fontSize: type === "fc" ? Math.max(7, fontSize - 1) : fontSize, fontFamily: "Poppins_700Bold", letterSpacing: type === "fc" ? 0.1 : 0.3, color: active ? "#fff" : config.color, maxWidth: btnSize - 4, textAlign: "center" as const }}
       >{config.label}</Text>
     </Pressable>
   );

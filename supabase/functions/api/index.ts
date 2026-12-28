@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { Hono } from "npm:hono";
 import { cors } from "npm:hono/cors";
+import { storedPrice, withLivePrices } from "./amazon-prices.ts";
 
 const LOCATION_TTL_MS = 5 * 60 * 1000;
 const PARTY_TTL_MS = 3 * 60 * 60 * 1000;
@@ -394,8 +395,23 @@ app.post("/reports", async (c) => {
 
 app.get("/shop/products", async (c) => {
   const { data } = await supabase.from("shop_products").select("*").order("sort_order");
+  const rows = await withLivePrices(data ?? [], async (id, price) => {
+    await supabase.from("shop_products").update({
+      price_amount: price.amount,
+      price_currency: price.currency,
+      price_display: price.display.startsWith("$") ? price.display : `$${price.amount.toFixed(2)}`,
+      price_updated_at: new Date().toISOString(),
+    }).eq("id", id);
+  });
   return c.json({
-    products: (data ?? []).map((row) => ({ id: row.id, name: row.name, description: row.description, imageKey: row.image_key, url: amazonUrl(row) })),
+    products: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      imageKey: row.image_key,
+      url: amazonUrl(row),
+      price: storedPrice(row),
+    })),
   });
 });
 

@@ -69,9 +69,11 @@ export default function HowItWorksScreen() {
       </View>
 
       <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: bottomPad + 24 }}
+        style={styles.scroll}
+        contentContainerStyle={{ paddingTop: 8, paddingBottom: bottomPad + 48 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
       >
         <View style={styles.heroSection}>
           <View style={styles.heroIconWrap}>
@@ -80,7 +82,6 @@ export default function HowItWorksScreen() {
           <Text style={styles.heroTitle}>
             Lava Lamp Love
           </Text>
-          <Text style={styles.heroSubtitle}>The Lava Lamp Love</Text>
           <Text style={styles.heroDesc}>
             No messaging. No pressure.{"\n"}Just visual interaction.
           </Text>
@@ -221,6 +222,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.dark.background,
+    overflow: "hidden",
   },
   header: {
     flexDirection: "row",
@@ -228,8 +230,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingBottom: 12,
+    backgroundColor: Colors.dark.background,
     borderBottomWidth: 1,
     borderBottomColor: Colors.dark.border,
+    zIndex: 10,
+    elevation: 10,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: Colors.dark.background,
+    overflow: "hidden",
   },
   backBtn: {
     width: 32,
@@ -244,38 +254,32 @@ const styles = StyleSheet.create({
   },
   heroSection: {
     alignItems: "center",
-    paddingVertical: 32,
+    paddingTop: 12,
+    paddingBottom: 16,
     paddingHorizontal: 24,
   },
   heroIconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: "rgba(192, 132, 252, 0.12)",
     borderWidth: 1.5,
     borderColor: "rgba(192, 132, 252, 0.3)",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 10,
   },
   heroTitle: {
     fontSize: 28,
     fontFamily: "Poppins_800ExtraBold",
     color: "#fff",
   },
-  heroSubtitle: {
-    fontSize: 14,
-    fontFamily: "Poppins_600SemiBold",
-    color: Colors.dark.textSecondary,
-    letterSpacing: 1,
-    marginTop: 4,
-  },
   heroDesc: {
     fontSize: 14,
     fontFamily: "Poppins_400Regular",
     color: Colors.dark.textMuted,
     textAlign: "center",
-    marginTop: 12,
+    marginTop: 8,
     lineHeight: 22,
   },
   stepsContainer: {
@@ -284,7 +288,7 @@ const styles = StyleSheet.create({
   },
   stepRow: {
     flexDirection: "row",
-    minHeight: 100,
+    minHeight: 88,
   },
   stepTimeline: {
     width: 40,
@@ -313,7 +317,7 @@ const styles = StyleSheet.create({
   stepContent: {
     flex: 1,
     paddingLeft: 12,
-    paddingBottom: 20,
+    paddingBottom: 14,
   },
   stepIconWrap: {
     width: 36,

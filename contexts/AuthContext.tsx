@@ -1,24 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session } from "@supabase/supabase-js";
-import { SplashScreen } from "expo-router";
 import BootSkeleton from "@/components/BootSkeleton";
 import { apiFetch } from "@/lib/api";
 import { clearRevenueCatUser } from "@/lib/revenuecat";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
-function hideSplashSafely() {
-  try {
-    const result = SplashScreen.hideAsync() as Promise<void> | void;
-    if (result && typeof (result as Promise<void>).then === "function") {
-      (result as Promise<void>).catch(() => undefined);
-    }
-  } catch {
-    // Expo Go may throw when the current VC has no splash registered.
-  }
-}
-
 const AGE_KEY = "@auth_age_verified";
+
+function ageKeyFor(userId: string) {
+  return `${AGE_KEY}:${userId}`;
+}
 
 type Me = { userId: string; username: string | null; isPremium: boolean; isVerified: boolean };
 
@@ -52,6 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionChecked, setSessionChecked] = useState(false);
   const refreshSeq = useRef(0);
   const sessionCheckedRef = useRef(false);
+  const ageUserRef = useRef<string | null>(null);
+  const [bootComplete, setBootComplete] = useState(false);
 
   const refreshMe = useCallback(async () => {
     const seq = ++refreshSeq.current;
@@ -69,13 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(AGE_KEY).then((value) => {
-      if (!active) return;
-      setIsAgeVerified(value === "true");
-      setAgeReady(true);
-    }).catch(() => {
-      if (active) setAgeReady(true);
-    });
+    AsyncStorage.removeItem(AGE_KEY).catch(() => undefined);
     if (!supabaseConfigured) {
       sessionCheckedRef.current = true;
       setSessionChecked(true);
@@ -107,16 +95,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!sessionChecked) return;
 
-    if (!session) {
+    const userId = session?.user?.id ?? null;
+    if (ageUserRef.current !== userId) {
+      ageUserRef.current = userId;
+      setIsAgeVerified(false);
+      setAgeReady(false);
+    }
+
+    if (!session || !userId) {
       setMe(null);
+      setIsAgeVerified(false);
+      setAgeReady(true);
       setProfileReady(true);
       setReady(true);
       return;
     }
     let cancelled = false;
     setProfileReady(false);
-    refreshMe().finally(() => {
+    setAgeReady(false);
+    Promise.all([
+      refreshMe(),
+      AsyncStorage.getItem(ageKeyFor(userId)).catch(() => null),
+    ]).then(([, ageValue]) => {
+      if (!cancelled) setIsAgeVerified(ageValue === "true");
+    }).finally(() => {
       if (!cancelled) {
+        setAgeReady(true);
         setProfileReady(true);
         setReady(true);
       }
@@ -127,9 +131,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session, sessionChecked, refreshMe]);
 
   useEffect(() => {
-    if (!ready || !ageReady) return;
-    hideSplashSafely();
-  }, [ready, ageReady]);
+    if (!ready || !profileReady || !ageReady) return;
+    setBootComplete(true);
+  }, [ready, profileReady, ageReady]);
 
   const setUsername = useCallback(async (username: string) => {
     const res = await apiFetch("/me/username", { method: "POST", body: JSON.stringify({ username }) });
@@ -141,21 +145,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await clearRevenueCatUser();
     await supabase.auth.signOut();
+    setSession(null);
     setMe(null);
+    setIsAgeVerified(false);
+    setAgeReady(true);
+    setProfileReady(true);
   }, []);
 
   const verifyAge = useCallback(async () => {
+    const userId = session?.user?.id;
+    if (!userId) return;
     setIsAgeVerified(true);
-    await AsyncStorage.setItem(AGE_KEY, "true");
-  }, []);
+    await AsyncStorage.setItem(ageKeyFor(userId), "true");
+  }, [session]);
 
   const deleteAccount = useCallback(async () => {
+    const userId = session?.user?.id;
     const res = await apiFetch("/me", { method: "DELETE" });
     if (!res.ok) throw new Error("Could not delete this account");
     setIsAgeVerified(false);
+    if (userId) await AsyncStorage.removeItem(ageKeyFor(userId));
     await AsyncStorage.removeItem(AGE_KEY);
     await logout();
-  }, [logout]);
+  }, [logout, session]);
 
   const value = useMemo<AuthContextValue>(() => ({
     isLoggedIn: Boolean(session),
@@ -175,7 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     deleteAccount,
   }), [session, isAgeVerified, me, ready, profileReady, ageReady, refreshMe, setUsername, logout, verifyAge, deleteAccount]);
 
-  if (!ready || !ageReady) return <BootSkeleton />;
+  if (!bootComplete) return <BootSkeleton />;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

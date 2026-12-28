@@ -52,7 +52,8 @@ export default function FlashChatScreen() {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    router.navigate("/(tabs)");
+    if (router.canGoBack()) router.back();
+    else router.replace("/signal-mode");
   };
 
   return (
@@ -72,10 +73,23 @@ export default function FlashChatScreen() {
           { paddingTop: topPad + 8, opacity: activeColor ? 0.15 : 1 },
         ]}
       >
-        <Ionicons name="flash" size={14} color="#22d3ee" />
-        <Text style={styles.headerTitle}>
-          FLASH<Text style={styles.headerTitleCyan}>signal</Text>
-        </Text>
+        <Pressable
+          onPress={handleReturn}
+          style={({ pressed }) => [styles.headerBack, { opacity: pressed ? 0.7 : 1 }]}
+          testID="flashchat-header-back"
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
+        >
+          <Ionicons name="chevron-back" size={26} color="#fff" />
+        </Pressable>
+        <View style={styles.headerTitleRow}>
+          <Ionicons name="flash" size={14} color="#22d3ee" />
+          <Text style={styles.headerTitle}>
+            FLASH<Text style={styles.headerTitleCyan}>signal</Text>
+          </Text>
+        </View>
+        <View style={styles.headerBack} />
       </View>
 
       <View
@@ -128,6 +142,8 @@ export default function FlashChatScreen() {
 
         <Pressable
           testID="flashchat-btn-return"
+          accessibilityRole="button"
+          accessibilityLabel="Back"
           onPress={handleReturn}
           style={[
             styles.returnButton,
@@ -138,12 +154,8 @@ export default function FlashChatScreen() {
             },
           ]}
         >
-          <View style={styles.returnIconRow}>
-            <Text style={styles.returnLetterP}>P</Text>
-            <Ionicons name="heart" size={14} color="#fff" />
-            <Text style={styles.returnLetterF}>F</Text>
-          </View>
-          <Text style={styles.returnLabel}>BACK</Text>
+          <Ionicons name="chevron-back" size={18} color="#fff" />
+          <Text style={styles.returnLabel}>Back</Text>
         </Pressable>
       </View>
     </View>
@@ -165,9 +177,20 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
     paddingBottom: 4,
+  },
+  headerBack: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   headerTitle: {
     fontSize: 18,
@@ -203,10 +226,10 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   holdText: {
-    fontSize: 11,
-    fontFamily: "Poppins_400Regular",
-    color: "rgba(200, 180, 255, 0.4)",
-    letterSpacing: 4,
+    fontSize: 15,
+    fontFamily: "Poppins_700Bold",
+    color: "#fff",
+    letterSpacing: 2,
     marginTop: 16,
     textAlign: "center",
   },
@@ -241,24 +264,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 2,
   },
-  returnIconRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  returnLetterP: {
-    fontSize: 12,
-    fontFamily: "Poppins_700Bold",
-    color: "#fff",
-  },
-  returnLetterF: {
-    fontSize: 12,
-    fontFamily: "Poppins_700Bold",
-    color: "#fff",
-  },
   returnLabel: {
-    fontSize: 9,
-    fontFamily: "Poppins_500Medium",
-    color: "rgba(255,255,255,0.7)",
+    fontSize: 13,
+    fontFamily: "Poppins_700Bold",
+    color: "#fff",
   },
 });
