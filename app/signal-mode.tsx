@@ -117,8 +117,6 @@ export default function SignalModeScreen() {
             )}
           </View>
           <View style={styles.subtitleRow}>
-            <Text style={styles.subtitleText}>LAVA LAMP OF LOVE</Text>
-            <Text style={styles.subtitleDivider}> | </Text>
             <Ionicons name="flash" size={12} color="#22d3ee" />
             <Text style={styles.subtitleFlash}>FLASHsignal</Text>
           </View>
@@ -225,16 +223,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginTop: 2,
-  },
-  subtitleText: {
-    fontSize: 11,
-    fontFamily: "Poppins_600SemiBold",
-    color: "rgba(255,255,255,0.72)",
-    letterSpacing: 0.4,
-  },
-  subtitleDivider: {
-    fontSize: 11,
-    color: "rgba(255,255,255,0.45)",
   },
   subtitleFlash: {
     fontSize: 11,
