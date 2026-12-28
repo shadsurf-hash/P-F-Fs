@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -51,7 +51,7 @@ function googleClientId() {
   return process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 }
 
-function GoogleSignInButton() {
+function GoogleSignInButton({ onSignedIn }: { onSignedIn: () => void }) {
   const clientId = googleClientId();
   const [, response, promptAsync] = Google.useIdTokenAuthRequest({
     clientId,
@@ -63,10 +63,16 @@ function GoogleSignInButton() {
   useEffect(() => {
     const idToken = response?.type === "success" ? response.params.id_token : "";
     if (!idToken) return;
-    supabase.auth.signInWithIdToken({ provider: "google", token: idToken }).catch(() => {
+    supabase.auth.signInWithIdToken({ provider: "google", token: idToken }).then(({ error }) => {
+      if (error) {
+        showAppAlert("Sign in failed", "Google sign in did not complete.");
+        return;
+      }
+      onSignedIn();
+    }).catch(() => {
       showAppAlert("Sign in failed", "Google sign in did not complete.");
     });
-  }, [response]);
+  }, [response, onSignedIn]);
 
   return (
     <Pressable onPress={() => promptAsync()} style={styles.socialButton}>
@@ -77,7 +83,7 @@ function GoogleSignInButton() {
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { needsUsername, setUsername } = useAuth();
+  const { needsUsername, setUsername, isLoggedIn, isAgeVerified, profileReady } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -89,6 +95,7 @@ export default function LoginScreen() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const onSocialSignedIn = useCallback(() => setIsLoading(true), []);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const pulse = useSharedValue(0);
@@ -96,6 +103,15 @@ export default function LoginScreen() {
   useEffect(() => {
     pulse.value = withRepeat(withSequence(withTiming(1, { duration: 2000 }), withTiming(0, { duration: 2000 })), -1);
   }, [pulse]);
+
+  useEffect(() => {
+    if (!isLoading || !isLoggedIn || !profileReady) return;
+    if (needsUsername) {
+      setIsLoading(false);
+      return;
+    }
+    router.replace(isAgeVerified ? "/(tabs)" : "/age-verify");
+  }, [isLoading, isLoggedIn, profileReady, needsUsername, isAgeVerified]);
 
   const glowStyle = useAnimatedStyle(() => ({ opacity: interpolate(pulse.value, [0, 1], [0.2, 0.5]) }));
 
@@ -128,6 +144,7 @@ export default function LoginScreen() {
     if (hasError) return;
 
     setIsLoading(true);
+    let signedIn = false;
     try {
       const credentials = { email: email.trim(), password };
       const result = mode === "sign-in"
@@ -144,11 +161,13 @@ export default function LoginScreen() {
       if (mode === "sign-up") {
         await setUsername(name.trim());
         router.replace("/age-verify");
+        return;
       }
+      signedIn = true;
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Try again");
     } finally {
-      setIsLoading(false);
+      if (!signedIn) setIsLoading(false);
     }
   };
 
@@ -160,7 +179,11 @@ export default function LoginScreen() {
     });
     if (!credential.identityToken) return;
     const { error } = await supabase.auth.signInWithIdToken({ provider: "apple", token: credential.identityToken });
-    if (error) setFormError(error.message);
+    if (error) {
+      setFormError(error.message);
+      return;
+    }
+    setIsLoading(true);
   };
 
   const saveUsername = async () => {
@@ -308,7 +331,7 @@ export default function LoginScreen() {
                   <Ionicons name="logo-apple" size={22} color="#fff" />
                 </Pressable>
               ) : null}
-              {googleClientId() ? <GoogleSignInButton /> : null}
+              {googleClientId() ? <GoogleSignInButton onSignedIn={onSocialSignedIn} /> : null}
             </View>
           </>
         )}
