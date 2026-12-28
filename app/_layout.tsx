@@ -50,7 +50,8 @@ function useProtectedRoute() {
   useEffect(() => {
     if (!ready || !profileReady || !ageReady) return;
     const screen = segments[0];
-    const needsAuth = screen === "(tabs)" || screen === "find" || screen === "party" || screen === "settings" || screen === "subscription" || screen === "signal-mode";
+    const onPublicShop = screen === "(tabs)" && segments[1] === "shop";
+    const needsAuth = (screen === "(tabs)" && !onPublicShop) || screen === "find" || screen === "party" || screen === "settings" || screen === "subscription" || screen === "signal-mode";
 
     if (!isLoggedIn) {
       if (needsAuth) router.replace("/login");
@@ -89,6 +90,7 @@ function RootLayoutNav() {
       <Stack.Screen name="login" />
       <Stack.Screen name="age-verify" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="shop" />
       <Stack.Screen
         name="signal/[type]"
         options={{

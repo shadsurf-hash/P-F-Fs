@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Colors from "@/constants/colors";
 import { AMAZON_DISCLOSURE, APP_NAME } from "@/constants/brand";
 import { apiJson } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Product = { id: string; name: string; description: string; imageKey: string; url: string };
 
@@ -31,6 +32,7 @@ const FALLBACK: Product[] = [
 export default function ShopScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const { isLoggedIn } = useAuth();
   const cardWidth = (width - 48) / 2;
   const [products, setProducts] = useState<Product[]>(FALLBACK);
   const [openingId, setOpeningId] = useState<string | null>(null);
@@ -42,6 +44,10 @@ export default function ShopScreen() {
   }, []);
 
   const goBack = () => {
+    if (!isLoggedIn) {
+      router.replace("/");
+      return;
+    }
     if (router.canGoBack()) router.back();
     else router.replace("/(tabs)");
   };

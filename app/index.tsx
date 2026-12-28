@@ -83,6 +83,7 @@ export default function LandingScreen() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const shopSectionY = useRef(0);
   const [previewLamp, setPreviewLamp] = React.useState<typeof LANDING_LAMPS[0] | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [activeCount, setActiveCount] = useState(Math.floor(Math.random() * 23) + 8);
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
@@ -118,7 +119,7 @@ export default function LandingScreen() {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    router.push("/(tabs)/shop");
+    router.push("/shop");
   };
 
   const handleLampTap = (lamp: typeof LANDING_LAMPS[0]) => {
@@ -126,6 +127,20 @@ export default function LandingScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
     setPreviewLamp(lamp);
+  };
+
+  const toggleMenu = () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    setMenuOpen((open) => !open);
+  };
+
+  const closeMenu = () => setMenuOpen(false);
+
+  const openFromMenu = (path: "/login" | "/how-it-works" | "/shop") => {
+    closeMenu();
+    router.push(path);
   };
 
   return (
@@ -150,12 +165,16 @@ export default function LandingScreen() {
             <Text style={styles.logoText}>{APP_NAME}</Text>
           </View>
           <View style={styles.headerRight}>
-            <View style={styles.onlineIndicator}>
-              <View style={styles.onlineDot} />
-              <Ionicons name="chevron-down" size={s(12, 10)} color={Colors.dark.textMuted} />
-            </View>
-            <Pressable style={styles.menuButton}>
-              <Ionicons name="menu" size={s(18, 14)} color={Colors.dark.textSecondary} />
+            <Pressable
+              style={styles.menuButton}
+              onPress={toggleMenu}
+              testID="landing-menu-button"
+            >
+              <Ionicons
+                name={menuOpen ? "close" : "menu"}
+                size={s(18, 14)}
+                color={Colors.dark.textSecondary}
+              />
             </Pressable>
           </View>
         </View>
@@ -527,6 +546,27 @@ export default function LandingScreen() {
         <Text style={styles.fixedBottomBtnText}>💜 Start Flirting</Text>
       </Pressable>
 
+      {menuOpen ? (
+        <Pressable style={styles.headerPanelOverlay} onPress={closeMenu}>
+          <View style={[styles.headerPanel, { top: topPad + 52 }]}>
+            <View style={styles.headerPanelBody}>
+              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/login")}>
+                <Ionicons name="flame" size={s(16, 14)} color={Colors.dark.purpleLight} />
+                <Text style={styles.headerMenuText}>Start Flirting</Text>
+              </Pressable>
+              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/how-it-works")}>
+                <Ionicons name="help-circle-outline" size={s(16, 14)} color={Colors.dark.textSecondary} />
+                <Text style={styles.headerMenuText}>How it works</Text>
+              </Pressable>
+              <Pressable style={styles.headerMenuItem} onPress={() => openFromMenu("/shop")}>
+                <Ionicons name="grid-outline" size={s(16, 14)} color={Colors.dark.textSecondary} />
+                <Text style={styles.headerMenuText}>Browse Shop</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Pressable>
+      ) : null}
+
       <Modal
         visible={!!previewLamp}
         transparent
@@ -623,26 +663,42 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: s(8, 6),
   },
-  onlineIndicator: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 12,
-    paddingHorizontal: s(8, 6),
-    paddingVertical: s(4, 3),
-  },
-  onlineDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: "#4caf50",
-  },
   menuButton: {
     width: s(30, 26),
     height: s(30, 26),
     alignItems: "center",
     justifyContent: "center",
+  },
+  headerPanelOverlay: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 20,
+  },
+  headerPanel: {
+    position: "absolute",
+    right: s(20, 16),
+    minWidth: 190,
+    maxWidth: 260,
+    backgroundColor: Colors.dark.surfaceElevated,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.1)",
+    overflow: "hidden",
+  },
+  headerPanelBody: {
+    paddingVertical: 8,
+  },
+  headerMenuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  headerMenuText: {
+    flex: 1,
+    fontSize: s(13, 12),
+    fontFamily: "Poppins_500Medium",
+    color: "#fff",
   },
   startFlirtingBtn: {
     marginBottom: s(16, 10),
