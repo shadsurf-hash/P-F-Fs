@@ -105,20 +105,21 @@ export default function SignalModeScreen() {
           <Ionicons name="chevron-back" size={26} color="#fff" />
         </Pressable>
         <View style={styles.headerCenterWrap}>
+          <View style={styles.brandRow}>
+            <Text style={styles.brandPurple}>Purple</Text>
+            <Text style={styles.brandEmoji}>💜</Text>
+            <Text style={styles.brandFlirt}>Flirt</Text>
+            <Text style={styles.brandEmoji}>🚦</Text>
+          </View>
           <View style={styles.headerCenter}>
             <Text style={styles.titlePurple}>Lava Lamp Love</Text>
-            <View style={styles.trafficDotsVertical}>
-              <View style={[styles.trafficDot, { backgroundColor: "#e74c3c" }]} />
-              <View style={[styles.trafficDot, { backgroundColor: "#eab308" }]} />
-              <View style={[styles.trafficDot, { backgroundColor: "#22c55e" }]} />
-            </View>
             {userIsVerified && (
               <Ionicons name="checkmark-circle" size={16} color="#1d9bf0" style={{ marginLeft: 4 }} />
             )}
           </View>
           <View style={styles.subtitleRow}>
-            <Ionicons name="flash" size={12} color="#22d3ee" />
             <Text style={styles.subtitleFlash}>FLASHsignal</Text>
+            <Text style={styles.subtitleEmoji}>🚥</Text>
           </View>
           <Text style={styles.headerTagline}>Lava Lamp = I'm open to flirting</Text>
         </View>
@@ -214,6 +215,25 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
   },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    marginBottom: 2,
+  },
+  brandPurple: {
+    fontSize: 14,
+    fontFamily: "Poppins_800ExtraBold",
+    color: Colors.dark.purpleLight,
+  },
+  brandFlirt: {
+    fontSize: 14,
+    fontFamily: "Poppins_800ExtraBold",
+    color: "#fff",
+  },
+  brandEmoji: {
+    fontSize: 13,
+  },
   headerCenter: {
     flexDirection: "row",
     alignItems: "center",
@@ -223,23 +243,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginTop: 2,
+    gap: 4,
   },
   subtitleFlash: {
     fontSize: 11,
     fontFamily: "Poppins_700Bold",
     color: "#22d3ee",
   },
-  trafficDotsVertical: {
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 2,
-    marginLeft: 6,
-  },
-  trafficDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    marginLeft: 2,
+  subtitleEmoji: {
+    fontSize: 11,
   },
   headerTagline: {
     fontSize: 12,
