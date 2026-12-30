@@ -88,7 +88,19 @@ const config: ExpoConfig = {
     "expo-location",
     "expo-apple-authentication",
     ["@sentry/react-native", { disableAutoUpload: true }],
-    ["expo-build-properties", { android: { minSdkVersion: 24 } }],
+    [
+      "expo-build-properties",
+      {
+        android: {
+          minSdkVersion: 24,
+          extraProguardRules: [
+            "-keep class * extends androidx.room.RoomDatabase { <init>(); }",
+            "-keep class * extends androidx.work.InputMerger { <init>(); }",
+            "-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }",
+          ].join("\n"),
+        },
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,
